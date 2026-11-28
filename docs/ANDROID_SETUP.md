@@ -2,7 +2,23 @@
 
 Kotlin + Jetpack Compose (Material 3), MVVM, Retrofit + OkHttp (including SSE streaming) and DataStore. It uses the same REST/SSE API as the web dashboard; no business logic lives in the app.
 
-**Status:** the source was written in a cloud sandbox without the Android SDK, so it has **not been compiled yet**. The first build in Android Studio is the verification step. Fix any compile error it reports, and record the result in CHECKLIST.md.
+**Status (2026-11-29):**
+- **Compiles, and its unit tests pass, in GitHub Actions.** The `ci.yml` job "Android build and unit tests" runs `gradle testDebugUnitTest assembleDebug` with JDK 17 and Gradle 8.9. It reported BUILD SUCCESSFUL on the first compile (run 46192619237) and again on commit `9d7dd83` (run 46193242040).
+- **The debug APK is published as the CI artifact `app-debug-apk`.**
+- **Not verified:** running the app on an emulator or a phone. The author's laptop has no Android SDK, and the author chose CI builds instead of a local Android Studio install.
+
+## Get the APK built by CI
+```powershell
+gh run download --repo Rmehta26/repository-history-assistant --name app-debug-apk --dir android-apk
+```
+(or open the CI run on GitHub → **Artifacts** → `app-debug-apk`).
+
+## Run it on your own Android phone (USB, no network changes) — not verified yet
+Debug builds allow plain HTTP only to `10.0.2.2` and `localhost` (see `network_security_config_debug.xml`), on purpose. On a real phone, use USB port forwarding, so the phone's `localhost` reaches the PC:
+1. On the phone, enable **Developer options → USB debugging**. Connect it by USB and accept the prompt.
+2. On the PC, with Android **platform-tools** installed (`adb`): `adb install android-apk\app-debug.apk`, then `adb reverse tcp:8000 tcp:8000`.
+3. Start the API on the PC (`.\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000`).
+4. In the app, open **Settings** and set the server URL to `http://localhost:8000/`. Then sign in and ask a question.
 
 ## Screens
 - **Login / Create account**, with an editable server URL.

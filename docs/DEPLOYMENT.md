@@ -31,7 +31,21 @@
 
 ## 2. Live server (Linux VM + Podman + HTTPS)
 
-**Sizing.** 2–4 vCPU, 4–8 GB RAM, 40 GB disk, Ubuntu 24.04 LTS or Fedora. Generation uses the hosted LLM; the server runs only embeddings (`nomic-embed-text`, CPU). Get current prices from 2–3 providers, plus any student credits, before you buy. Prices changed a lot in 2026.
+**Status (2026-11-29): not deployed.** For the Monday deadline the author chose to demo locally. This section is the deployment plan, and nothing has been bought.
+
+**Sizing.** 2–4 vCPU, 4–8 GB RAM, 40 GB disk, Ubuntu 24.04 LTS or Fedora. Generation uses the hosted LLM; the server runs only embeddings (`nomic-embed-text`, CPU).
+
+**VM options, checked 2026-11-29 on the providers' own pages.** Prices change often, so re-check before buying. "Not verified" means the official page did not show it.
+
+| Provider | Plan (2 vCPU / 4 GB class) | Price / month | Student credit / free tier | Notes | Source |
+|---|---|---|---|---|---|
+| **Azure for Students** | Standard_B2s, Linux, Central India | ≈ US$32.70 compute ($0.0448/h); disk and public IPv4 cost extra (not verified) | **$100 credit, 12 months, no credit card**, full-time students | Closest region to India. Delete the VM, disk and IP afterwards | [Azure for Students](https://azure.microsoft.com/en-us/free/students), [Azure Retail Prices API](https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27centralindia%27%20and%20armSkuName%20eq%20%27Standard_B2s%27) |
+| **DigitalOcean** | Basic Droplet 4 GiB / 2 vCPU / 80 GB | US$24 (IPv4 included) | GitHub Student Pack credit commonly cited as $200 / 1 year; **not verified** on an official page | Region list (e.g. Bangalore) not verified | [DigitalOcean pricing](https://www.digitalocean.com/pricing/droplets) |
+| **Hetzner Cloud** | CX23 (x86, 2 / 4 GB / 40 GB) | €5.99 excl. VAT, incl. IPv4 | none | Cheapest paid option; EU locations only; the page showed "currently unavailable" when checked | [Hetzner cost-optimized](https://www.hetzner.com/cloud/cost-optimized) |
+| Oracle Cloud Always Free | A1.Flex Arm, 2 OCPU / 12 GB total | $0 within the allowance | Always Free | Arm images needed; "out of capacity" errors and idle reclamation are documented risks | [Oracle Free Tier docs](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) |
+| AWS Lightsail | 4 GB / 2 vCPU / 80 GB | US$24 with IPv4 | not stated on the page | — | [Lightsail pricing](https://aws.amazon.com/lightsail/pricing/) |
+
+**Recommendation:** use **Azure for Students (B2s, Central India)**. It needs no card, uses the student credit, has low latency from India, and costs roughly $1 a day. DigitalOcean is the fallback. **The author must approve any purchase** before deployment.
 
 1. **DNS:** create an A record `rha.your-domain` pointing to the server IP.
 2. **Harden the server** as a sudo user:

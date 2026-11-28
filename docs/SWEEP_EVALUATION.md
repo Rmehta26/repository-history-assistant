@@ -19,6 +19,16 @@ Related automation in the same pipeline:
 - `kb-update.yml`: the knowledge base updates after every merge, push, PR or issue change.
 - `test-gen.yml` (Qodo Cover) and `ai-review.yml` (Qodo PR-Agent).
 
+## Status (2026-11-29): workflow ready, live demo **not run**
+- `issue-to-pr.yml` is in the repository (`Rmehta26/repository-history-assistant`):
+  - its actions are pinned to commit SHAs (`anthropics/claude-code-action` v1.0.290, `actions/checkout` v4.4.0);
+  - it only opens **draft** PRs, and the prompt forbids pushing to main or merging.
+- **The live demo was not run.** The Claude Code GitHub Action needs an `ANTHROPIC_API_KEY`, and the author decided not to buy one for the deadline (decision of 2026-11-29). So there is no run log or draft PR from this workflow yet. The checklist below is still open.
+- **The rest of the automation pipeline is running on GitHub:**
+  - `ci.yml` and `security.yml` are green;
+  - `build.yml` publishes the image to GHCR;
+  - Qodo Cover and PR-Agent run on Gemini (see `TESTING.md`).
+
 ## Evidence to collect for the report
 - [ ] A screenshot of the issue with the `ai-fix` label.
 - [ ] The workflow run log.

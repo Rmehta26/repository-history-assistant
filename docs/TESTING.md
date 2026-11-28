@@ -4,7 +4,18 @@
 
 Run: `python -m pytest -q` (with coverage: `python -m pytest -q --cov=backend --cov=rag --cov=ingestion --cov=database`).
 
-Result in the build environment on 2026-11-26: **49 passed** (Python 3.13 locally; CI uses 3.12).
+**Results:**
+- **2026-11-29, author's Windows 11 PC, Python 3.12.16:** **63 passed, 1 skipped**. The skip is the draft-question check, because the draft was replaced by the verified `questions_v2.json`. `ruff check .` reports no issues.
+- **GitHub Actions (`ci.yml`, ubuntu-latest, Python 3.12):** green on commit `9d7dd83` (run 46193242040).
+- **Earlier:** 49 passed in the original build environment on 2026-11-26.
+
+**Added since 2026-11-26:**
+- `tests/test_rag_v2.py` (+4): the answer reports the model that **actually** answered (fallback on HTTP 429, streaming and JSON, query log), the primary model when it succeeds, and an error when every model fails.
+- `tests/test_integrations_v2.py` (+1): fallback candidates are labelled in order.
+- `tests/test_env_example.py`: `.env.example` may not contain secret values.
+- `tests/test_evaluation_pacing.py`: request pacing, rate-limit retry with growing waits, clean give-up, and question-set selection.
+- `tests/test_questions_v2.py`: the question set is well formed, and only verified questions can be in `questions_v2.json`.
+- `tests/conftest.py` no longer reads the developer's `.env`, so results are the same locally and in CI.
 
 | File | What it proves |
 |---|---|
@@ -20,7 +31,12 @@ Tests never call real LLMs or GitHub. They use a fake chat model, a deterministi
 ## Manual / end-to-end checks
 - Browser: the `/app` dashboard was driven with Playwright against a running API (real ChromaDB, fake LLM). Ask → streamed answer → evidence panel → citation click; Latency, Knowledge base, Commits and Evaluation tabs; phone-width layout. **No console errors.**
 - Benchmark scripts (`evaluation/latency_benchmark.py`, `run_eval_v2.py`) were smoke-tested against that server. Those runs used a fake model, so their outputs were discarded and are not reported.
-- **Still to do on your machine:** run with real Ollama or a hosted model, run the Podman stack, build the Android app, and do the live deployment. Record the evidence in `docs/CHECKLIST.md`.
+- **Real runs since then (2026-11-28/29):** see `docs/CHECKLIST.md`.
+  - **Local stack on Windows:** real index; `/api/health`, `/api/query` and `/api/chat/stream`; `/app` login and streaming chat.
+  - **Signed-webhook incremental update** for a real commit.
+  - **Latency and evaluation** with Gemini and `llama3.2:1b` (`docs/LATENCY_ANALYSIS.md`, `docs/EVALUATION_REPORT.md`).
+  - **Podman image build + smoke test, and Android build + unit tests,** in GitHub Actions.
+  - **Not done:** running the Android app on a device, and a live server deployment.
 
 ## AI-assisted test generation (Qodo / CodiumAI)
 * `.github/workflows/test-gen.yml` runs **Qodo Cover** (`cover-agent`; CodiumAI is now Qodo; unmaintained since June 2025 but functional) on a chosen source file. It measures coverage before and after, and writes a results table (`scripts/coverage_summary.py`) to the run summary. Generated tests go to an `ai-tests/<run>` branch as a **draft PR**.
@@ -30,4 +46,16 @@ Tests never call real LLMs or GitHub. They use a fake chat model, a deterministi
 
 | Run | Source file | Tests generated | Passed | Failed | Coverage before → after | Kept after review |
 |---|---|---:|---:|---:|---|---:|
-| pending | | | | | | |
+| [46193818466](https://github.com/Rmehta26/repository-history-assistant/actions/runs/46193818466) (2026-11-28 21:52 UTC, qodo-cover 0.3.10, `gemini/gemini-3.5-flash-lite`) | `rag/evidence.py` | 4 | 67 of 68 run (1 skipped) | 0 | **`rag/evidence.py` 92.86% → 98.81%** (78 → 83 of 84 lines); whole project 68.6% → 68.8% | pending the author's review in [draft PR #1](https://github.com/Rmehta26/repository-history-assistant/pull/1) |
+
+**How these numbers were produced:** from the run's artifact `qodo-cover-results` (`coverage-before.xml`, `coverage-after.xml`, `after.xml`), using `scripts/coverage_summary.py`; per-file rates are from the Cobertura XML.
+
+**The 4 generated tests** (branch `ai-tests/46193818466`):
+- `build_url` returns `None` without a path;
+- a GitHub URL gets an `#L10-L15` line anchor;
+- `Evidence.label` falls back to the source type;
+- `_as_int` rejects lists and non-numeric strings.
+
+**Reviewer's note:** the last test exercises a private helper (`_as_int`), which is an implementation detail. That is the kind of test the review guidance says to question.
+
+**Note on the workflow:** generation worked, but the workflow's final step failed with *"GitHub Actions is not permitted to create or approve pull requests"*. This is a repository setting that is off by default. The PR was opened by the author from the branch the workflow had pushed. To let the workflow open PRs itself, enable *Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests*.
