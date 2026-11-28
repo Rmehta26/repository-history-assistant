@@ -1,6 +1,22 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: GitHub, CI and security (step 8)
+- **Pushed** to the new private repo `Rmehta26/repository-history-assistant` (commit `b48ce28`, author identity is the GitHub no-reply address).
+- **Workflows hardened:**
+  - all 22 third-party actions pinned to full commit SHAs;
+  - the gitleaks download checksum-verified;
+  - `pip-audit==2.10.1` pinned, and qodo-cover pinned to the 0.3.10 commit;
+  - the invalid job-level `hashFiles()` in `ci.yml` removed;
+  - the missing `trivy-action@0.28.0` tag replaced by the immutable v0.36.0 release;
+  - `build.yml` re-pinned to buildah-build v2.13 / push-to-registry v2.8, after the first pin chose an old v2.6.2 that lacks the `containerfiles` input.
+- **First CI run (46192619237) green:** Python lint + 63 tests, Podman image build + health smoke test, and the **Android app's first compile** (unit tests + debug APK).
+- **Security:**
+  - `fastapi` upgraded 0.114.2 → 0.165.0 (starlette 0.38.6 → 1.10.0), fixing 15 starlette advisories. Tests and a live smoke test pass.
+  - Four unfixed chromadb 1.5.9 server-side advisories are accepted and documented in `docs/SECURITY_NOTES.md` by the author's decision; only those four IDs are ignored.
+  - Chroma is no longer published to the host in `compose.dev.yaml`.
+- **Step 7 results:** the 60 verified questions were evaluated 3× with Gemini (source hit 95%) and added to `EVALUATION_REPORT.md` (`q60_summary_20261128T214039Z.json`).
+
 ### Verified
 - 2026-11-28, step 1 (environment): created `.venv` with CPython 3.12.16 and installed `requirements-dev.txt` on Windows 11 with no pin changes. `pip check` is clean. `.env` was created from `.env.example`; its values are not set yet.
 - 2026-11-28, step 2 (tests and lint): `python -m pytest -q` → 49 passed on Windows 11 / Python 3.12.16, with no test changes. `ruff check .` is clean.

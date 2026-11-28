@@ -8,6 +8,5 @@ services:
     environment:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL_CONTAINER:-http://host.containers.internal:11434}
       APP_ENV: development
-  chromadb:
-    ports:
-      - "127.0.0.1:8001:8000"   # optional: inspect Chroma from the host
+  # chromadb is intentionally NOT published to the host: chromadb 1.5.9 has unfixed server-side
+  # vulnerabilities (docs/SECURITY_NOTES.md). The api reaches it on the internal compose network.

@@ -37,7 +37,7 @@ Lessons:
 
 ## 4. v2 results (measured 28–29 Nov 2026)
 
-**Machine:** Windows 11 Home laptop (i5-1135G7, 7.7 GB RAM, NVIDIA MX350 2 GB), local `.venv`, except the "v1 RAG, Ubuntu VM" column, which is the unchanged baseline. **Questions:** the 20 v1 questions (`evaluation/questions.json`). `questions_v2.json` does not exist yet. **Runs:** 3 per configuration; values are the mean, with the range across runs in brackets when the runs differ. **Summary file:** `evaluation/results/step6_summary_20261128T204544Z.json`, computed only from the files listed in it.
+**Machine:** Windows 11 Home laptop (i5-1135G7, 7.7 GB RAM, NVIDIA MX350 2 GB), local `.venv`, except the "v1 RAG, Ubuntu VM" column, which is the unchanged baseline. **Questions:** the 20 v1 questions (`evaluation/questions.json`). The 60 verified v2 questions are evaluated separately below. **Runs:** 3 per configuration; values are the mean, with the range across runs in brackets when the runs differ. **Summary file:** `evaluation/results/step6_summary_20261128T204544Z.json`, computed only from the files listed in it.
 
 | Metric | No RAG, this PC | v1 RAG, Ubuntu VM (baseline) | v1 RAG, this PC | v2 · `llama3.2:1b` | v2 · Gemini `gemini-3.5-flash-lite` |
 |---|---:|---:|---:|---:|---:|
@@ -66,6 +66,30 @@ Result files: no RAG `no_rag_run{1,2,3}_*`, v1 `v1_rag_run{1,2,3}_*`, v2 `llama3
 3. **Q15–Q20 ask about the Repository History Assistant's own history**, for example "the live repository timeline", "expandable evidence details" and `answer_generator.py`. They are not about `AI-Email-Automation-System`. v1's knowledge base was built mostly from that project's own repository (46 of its 53 chunks have `repository = /home/rashmi/repository-history-assistant`), while v2 indexes only `Rmehta26/AI-Email-Automation-System`. With Gemini, v2 answers "insufficient evidence" to all of them instead of inventing an answer. That is the intended behaviour, but it lowers the headline source-hit rate (85% against v1's 90%). The 1B model answered "insufficient" less often (16.67%) on these questions, so it more often attempted an answer although the indexed evidence does not cover these topics. Those answers have not been checked by hand.
 4. **On the questions about the indexed repository (Q01–Q14), v2 found an expected source in 100% of answers** with both models.
 5. **Q08 is a real v2 miss:** the README has a metrics table (lines 23–28: accuracy 95%, precision 100%, recall 90%, F1 94.7%), yet v2 with Gemini answered "insufficient" in all 3 runs. The README chunk it retrieved was evidently not the section with the table, a ranking or chunking weakness to fix.
+
+### v2 on the 60 author-verified questions (`questions_v2.json`)
+
+The questions were drafted from the indexed repository (`Rmehta26/AI-Email-Automation-System` at `af384b8`), each with a reference answer and file:line evidence, and **verified by the author on 2026-11-29** (all 60 approved; review record: `evaluation/questions_v2_review.md`). Setup: v2 with Gemini `gemini-3.5-flash-lite`, fallback off, 3 complete runs (`--question-set v2 --delay 6 --retries 2 --abort-on-rate-limit`; 0 retries were needed), on this Windows PC. Files: `eval_v2_20261128T212400Z.json`, `eval_v2_20261128T213143Z.json`, `eval_v2_20261128T213913Z.json`; summary `evaluation/results/q60_summary_20261128T214039Z.json`.
+
+| Per run | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Success rate | 100% | 100% | 100% |
+| Expected-source hit | 95% | 95% | 95% |
+| Citation validity | 100% | 98.33% | 100% |
+| Insufficient evidence | 38.33% | 36.67% | 36.67% |
+| Keyword coverage | 73.47% | 78.19% | 74.72% |
+
+| By category (3 runs pooled) | Answers | Expected-source hit | Citation validity | Insufficient evidence | Keyword coverage |
+|---|---:|---:|---:|---:|---:|
+| Code (33 questions) | 99 | 96.97% | 98.99% | 19.19% | 87.21% |
+| History (11) | 33 | 90.91% | 100% | 54.55% | 59.09% |
+| Bug (16) | 48 | 93.75% | 100% | 62.50% | 62.50% |
+
+**What this shows:**
+- **Code questions are answered well:** the expected source is found in 97% of answers, and keyword coverage is 87%.
+- **Questions about the whole history fail.** Examples are "how many commits", "time between commits" and "the only file changed after the import" (H03, H05, H06, H08, H09 were "insufficient" in all 3 runs). Retrieval returns the top-k chunks, not the complete `git log`, so v2 says the evidence is insufficient instead of guessing. A future improvement would be a git-log tool node for aggregate history questions.
+- **Bug questions are often refused.** The bug prompt forbids claiming a cause without proof, so for code defects the model frequently declines to give a verdict. 9 bug questions were "insufficient" in all 3 runs.
+- **The "insufficient" rate overstates failures.** It is a substring check, so an answer that gives the right facts but also says part of the evidence is insufficient still counts (keyword coverage for bug answers is 62.5%).
 
 ### Human rating
 **Not done yet:** it needs the author to rate 20 answers (1–3 for correctness and usefulness). The answers are in the `eval_v2_*.json` files above.

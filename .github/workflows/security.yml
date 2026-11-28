@@ -41,7 +41,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install "pip-audit==2.10.1"
-      - run: pip-audit -r requirements.txt --progress-spinner off
+      # Accepted risk, documented in docs/SECURITY_NOTES.md (decided 2026-11-29): chromadb 1.5.9 is the newest
+      # release and has no fix for these server-side advisories; the Chroma server is never exposed.
+      # Any other or new vulnerability still fails this job. Remove the ignores once chromadb ships a fix.
+      - run: >-
+          pip-audit -r requirements.txt --progress-spinner off
+          --ignore-vuln PYSEC-2026-311
+          --ignore-vuln PYSEC-2026-3813
+          --ignore-vuln PYSEC-2026-3814
+          --ignore-vuln PYSEC-2026-3815
 
   image:
     name: Container image scan (Trivy)

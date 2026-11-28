@@ -1,5 +1,5 @@
-# --- v1 (unchanged pins) ---
-fastapi==0.114.2
+# --- v1 pins (fastapi upgraded 2026-11-29 for starlette security fixes; see CHANGELOG) ---
+fastapi==0.165.0
 pydantic==2.13.5
 chromadb==1.5.9
 uvicorn==0.54.0
