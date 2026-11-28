@@ -1,0 +1,76 @@
+# Changelog
+
+## [Unreleased]
+### Verified
+- 2026-11-28, step 1 (environment): created `.venv` with CPython 3.12.16 and installed `requirements-dev.txt` on Windows 11 with no pin changes. `pip check` is clean. `.env` was created from `.env.example`; its values are not set yet.
+- 2026-11-28, step 2 (tests and lint): `python -m pytest -q` → 49 passed on Windows 11 / Python 3.12.16, with no test changes. `ruff check .` is clean.
+- 2026-11-28, step 3 (local run, venv): the full index, `/api/health`, `/api/health/ready`, `/api/query`, `/api/chat/stream`, and `/app` login and streaming chat all work. Answers came from the Ollama `llama3.2:1b` fallback because the OpenAI account has no credits (HTTP 429). Config: `LLM_PROVIDER=openai_compatible`, `OPENAI_MODEL=gpt-4.1-mini`, `LLM_FALLBACK_PROVIDER=ollama`.
+- 2026-11-28, step 4 (Podman): **not verified locally**, by decision. The laptop has Windows 11 Home (no Hyper-V), no WSL 2 and 7.7 GB RAM. The image will be proven in CI (`ci.yml`: podman build/run + `/api/health`) and the full compose stack on the live Linux server. Container files were reviewed; nothing changed yet.
+- 2026-11-28, step 5 (incremental indexing and webhooks): real commit `af384b8` on `Rmehta26/AI-Email-Automation-System` `main`. A signed GitHub-format `push` delivery to the local API triggered an incremental job that re-embedded only 2 chunks (1 README section and 1 commit chunk) in 5.06 s of indexer time, about 11 s for the whole job. The duplicate delivery was ignored, the wrong signature got 401, and the answer cites the new SHA. Record: `evaluation/results/webhook_incremental_2026-11-28.json`. GitHub's own delivery to a public URL is pending (live server). No code changed.
+- 2026-11-29, model choice: the primary LLM is now Gemini `gemini-3.5-flash-lite` (`LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `LLM_FALLBACK_PROVIDER=ollama`). Config only; no code or dependency change. In a quick comparison on 2 real questions, `gemini-3.5-flash-lite` and `gemini-flash-lite-latest` answered completely with valid citations (warm generation about 1.2–2.1 s), `gemini-3.5-flash` returned 503/429 and `gemini-2.5-flash-lite` returned 404. The pinned name was chosen over the `-latest` alias so evaluations are reproducible.
+- 2026-11-28/29, step 6 (latency and evaluation), in progress:
+  - **Separate Chroma collections:** v1 and v2 shared the collection name `repository_history`, so a v1 run would have searched v2 chunks. v2 now uses `CHROMA_COLLECTION=repository_history_v2` (`.env`). v1's collection was rebuilt with v1's own `rag/vector_store.py` from the Phase 0 `data/embedded_chunks.json`, giving 53 chunks, an exact match.
+  - **v1 and no-RAG re-runs:** 3 runs each on this PC, saved as `evaluation/results/v1_rag_run*` and `no_rag_run*`. The v1 baseline files (`results.json`, `metrics.json`, `baseline_*.json`) were backed up and restored, and are byte-identical to the Ubuntu originals.
+  - **Excluded Gemini run:** the first Gemini v2 run hit the free tier's per-minute limit (HTTP 429: 23 of 60 eval requests and 25 of 60 latency requests failed). It is **excluded** from the reports: `eval_v2_20261128T191840Z.json`, `eval_v2_20261128T191926Z.json`, `eval_v2_20261128T191955Z.json`, `latency_20261128T192129Z.json`.
+  - **v2 runs:** Gemini (`--delay 6`, fallback off) and `llama3.2:1b` (fallback off), each with `run_eval_v2` 3× and `latency_benchmark --runs 3`, 0 errors. Summary computed only from result files: `evaluation/results/step6_summary_20261128T204544Z.json`. `docs/LATENCY_ANALYSIS.md` §4–5 and `docs/EVALUATION_REPORT.md` §4–5 are filled in from it.
+  - **Findings recorded:**
+    - v1's knowledge base was mostly the RHA's own repository (46 of 53 chunks), so Q15–Q20 can't be compared like for like.
+    - Q08 is a real v2 retrieval miss: the README metrics table wasn't used.
+    - In the latency file's "cached" rows, the stage timings are the ones stored with the original answer.
+  - **Added `--delay` to `run_eval_v2.py` and `latency_benchmark.py`:** the wait between requests is not timed and defaults to 0, so behaviour is unchanged. The delay is recorded in each result file. Test: `tests/test_evaluation_pacing.py`.
+- 2026-11-29, evaluation safeguards in `run_eval_v2.py`, all optional with defaults that keep the old behaviour:
+  - `--question-set all|v1|v2`.
+  - `--retries N` and `--retry-wait S`: retries an HTTP 429 after S × attempt seconds, outside the measured time. Retries are recorded per row.
+  - `--abort-on-rate-limit`: if a question is still rate-limited after the retries (for example a daily quota), the run is saved with `complete: false` and an `aborted_reason`, and exits with code 2, so partial runs can't be mistaken for results.
+  - Tests are in `tests/test_evaluation_pacing.py`.
+  - The 80-question Gemini run was stopped after 3 minutes (no files written) and restarted on the 60 new questions only. The 20 v1 questions were already evaluated 3 times with the same model and settings.
+- 2026-11-29, step 7: **the author verified all 60 questions without changes.** They are now in `evaluation/questions_v2.json` (`"verified": true`, `verified_by: author`), the draft was removed, and `evaluation/questions_v2_review.md` is kept as the review record. The evaluation now loads 80 questions (20 v1 + 60 v2). The draft's details follow:
+- 2026-11-29, step 7 (question set), drafted:
+  - **Draft:** `evaluation/questions_v2.draft.json` has 60 questions (33 code, 11 history, 16 bug) about `Rmehta26/AI-Email-Automation-System` at `af384b8`. Each has a reference answer and file:line evidence.
+  - **Review sheet:** `evaluation/questions_v2_review.md`.
+  - **Not loaded yet:** the draft isn't picked up by the evaluation scripts. Only verified questions go into `evaluation/questions_v2.json`.
+  - **Test:** `tests/test_questions_v2.py` checks unique IDs, no clash with the v1 IDs, required fields, and that `questions_v2.json` contains only questions marked verified.
+  - **Limits:** the repository has 3 commits and no PRs or issues. Bug questions are code defects found by reading, not reported issues.
+### Known issues (found in step 3, not fixed yet)
+- Gemini's OpenAI-compatible endpoint streams in a few large chunks (4 token events for one answer), so the dashboard shows text in jumps rather than word by word.
+- With the `llama3.2:1b` fallback, one answer repeated part of the history prompt template ("2. Explain WHY the code changed…"). This is model quality; retrieval and citations were correct.
+- `compose.yaml`: the `chromadb` service has no healthcheck, so every container can't be shown as healthy. `ci.yml` checks only the API container, not compose.
+- The first full index once failed with `httpx.ReadTimeout` on the first embedding call (30 s client timeout). It was not reproducible: a cold model load took 9.9 s and the re-run passed. Watch for it on cold starts.
+- With `llama3.2:1b`, answers sometimes print the literal placeholder `[E#]` instead of `[E1]` (citation check then reports `confidence: low`, as designed) and stop mid-sentence at `LLM_MAX_TOKENS=400`.
+- "What changed in the most recent commit?" retrieved only chunks from the initial commit `bd38f8e`, not HEAD `3a67c1c`: there is no recency signal in retrieval. Recorded for the evaluation, not changed.
+### Fixed
+- **Security:** a real API key had been saved into `.env.example`, which is committed. `.gitignore` only excludes `.env`. It happened twice (an OpenAI key, then a Gemini key). Its `OPENAI_API_KEY=` line is blank again. New test `tests/test_env_example.py` fails if any `*_KEY`, `*_TOKEN`, `*SECRET` or `*PASSWORD` line in `.env.example` has a value, so this is caught locally and in CI before a commit. The key is still in `.env` (git-ignored) and was never committed or pushed, since the folder isn't under git yet.
+- **Answers now report the model that actually answered.** Before, when the fallback provider answered, the `model` field (response, `query_logs`, `/api/metrics/latency`) still named the primary model. `generate` now walks `rag.llm.chat_model_candidates()` (primary, then fallback) instead of `with_fallbacks`, logs a warning on each fallback, and stores the label of the model that answered. `get_chat_model()` (used by warm-up) is unchanged. Tests: `test_fallback_answer_reports_the_model_that_answered`, `test_streamed_fallback_answer_reports_the_model_that_answered`, `test_primary_answer_reports_the_primary_model`, `test_error_is_raised_when_every_model_fails`, `test_chat_model_candidates_are_labelled_in_fallback_order`. Verified live: OpenAI 429 → `"model": "ollama/llama3.2:1b"` on `/api/query` and `/api/chat/stream`.
+- **Tests no longer read the developer's `.env`.** `tests/conftest.py` disables the env file, so results are the same locally and in CI. Found when `test_llm_provider_switch` failed after `.env` was configured for OpenAI.
+- Ruff I001: sorted the imports in `rag/embedder.py`, `rag/retriever.py` and `rag/vector_store.py`. These v1 files had been edited in the Phase 0 merge. Ordering only; no code changes.
+- `scripts/setup_local.ps1` no longer requires the `py` launcher. It looks for Python 3.12 via `py -3.12`, then `python3.12` / `python` on PATH (skipping the Microsoft Store stub), then `uv python find --system 3.12`, and checks each candidate's version. It now also stops with an error if venv creation or `pip install` fails, instead of printing "Done". Verified 2026-11-28 by running the script on a fresh `.venv` on a PC without `py` (exit 0, `pip check` clean).
+
+## [2.0.0] - 2026-11-26
+### Added
+- LangChain retriever, versioned prompt templates and chat-model providers (Ollama / OpenAI-compatible, with fallback).
+- LangGraph workflow: intent classification → parallel code, history and PR/issue retrieval → evidence ranking → streamed generation → citation verification.
+- v2 hybrid search (cached BM25, filtered dense search, weighted RRF) and evidence objects with GitHub links and line anchors.
+- v2 ingestion: function-level code chunks with line ranges, per-file commit diff chunks, GitHub PRs and issues; full and incremental indexing.
+- Signed GitHub and CI webhooks with delivery deduplication and background jobs with retries.
+- SQLite persistence (users, index state, jobs, timings, feedback); JWT auth; login rate limiting; JSON logging with request IDs.
+- Redis answer and embedding cache; SSE streaming; per-stage latency metrics endpoint; model warm-up.
+- New dashboard (`/app`); Android app (Kotlin + Jetpack Compose).
+- Podman `Containerfile`, `compose.yaml` with dev/prod overrides, Caddy HTTPS, deploy/backup/restore scripts, systemd unit.
+- GitHub Actions: CI (Python, Podman image, Android), security scans, GHCR build, approval-gated deploy, KB update, Sweep-equivalent issue → draft PR, Qodo Cover test generation, Qodo PR-Agent review.
+- Evaluation scripts: `latency_benchmark.py`, `run_eval_v2.py`.
+- Docs: architecture, deployment, latency, evaluation, testing, Android, Sweep, company value, rubric mapping, checklist.
+
+### Changed
+- `/api/query` now answers through the v2 pipeline (same response fields, plus intent, citations and timings).
+- `Dockerfile` → `Containerfile`; `.dockerignore` → `.containerignore`.
+
+### Phase 0 evidence merged
+- Added the Windows v1 re-run results to `evaluation/results/` and `docs/V1_BASELINE.md`.
+
+### Merged from the Phase 0 Windows work
+- v1 modules (`rag/embedder.py`, `vector_store.py`, `chunker.py`, `retriever.py`, `ingestion/knowledge_builder.py`, `document_generator.py`) resolve `data/` from the project root, so they run from any working directory (VS Code, tests, scripts). `OLLAMA_BASE_URL` is honoured in the embedder. Nested-quote f-strings (Python 3.12 only) were removed.
+- Added `.vscode/` (interpreter, pytest, debug launch, tasks), `scripts/setup_local.ps1` and `docs/RUN_IN_VSCODE.md`.
+- `requirements-dev.txt`: relaxed the unverified `fakeredis` pin and added `matplotlib` for the v1 graph script.
+
+### Kept
+- v1 modules (`rag/retriever.py`, `rag/hybrid_retriever.py`, `rag/answer_generator.py`, `ingestion/*` v1 files), the v1 dashboard and the v1 evaluation results, as the baseline.

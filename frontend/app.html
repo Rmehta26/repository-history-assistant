@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository History Assistant</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5b6472; --line: #e3e6ea;
+    --accent: #2457d6; --accent-soft: #e8eefc; --ok: #1a7f4b; --warn: #a15c00; --bad: #b42318;
+    --code: #f1f3f5; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --panel: #171b21; --text: #e6e9ee; --muted: #9aa4b2; --line: #272d36;
+            --accent: #7aa2ff; --accent-soft: #1d2740; --ok: #4cc38a; --warn: #f0b252; --bad: #ff7b72; --code: #11151a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .repo { color: var(--muted); font-size: 13px; }
+  nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  nav button { background: none; border: 0; padding: 7px 12px; border-radius: 8px; color: var(--muted); cursor: pointer; font: inherit; }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; }
+  textarea { resize: vertical; min-height: 48px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .hidden { display: none !important; }
+  .chat-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .chat-layout { grid-template-columns: 1fr; } }
+  .messages { display: flex; flex-direction: column; gap: 12px; max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+  .msg { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); }
+  .msg.user { background: var(--accent-soft); border-color: transparent; align-self: flex-end; max-width: 90%; }
+  .msg.bot { background: var(--panel); }
+  .msg .meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .cite { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 5px; padding: 0 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin: 0 1px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.ok { color: var(--ok); border-color: var(--ok); } .badge.warn { color: var(--warn); border-color: var(--warn); } .badge.bad { color: var(--bad); border-color: var(--bad); }
+  .ev { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .ev.flash { outline: 2px solid var(--accent); }
+  .ev h4 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ev pre { background: var(--code); border-radius: 6px; padding: 8px; font-size: 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; margin: 6px 0 0; }
+  a { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .stat { font-size: 26px; font-weight: 650; }
+  .login { max-width: 380px; margin: 60px auto; }
+  .login form { display: grid; gap: 10px; }
+  .error { color: var(--bad); font-size: 14px; }
+  .suggestions button { font-size: 13px; }
+  .answer p { margin: 0 0 8px; } .answer ul { margin: 0 0 8px; padding-left: 20px; }
+  code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Repository History Assistant</h1>
+  <span class="repo" id="repoName"></span>
+  <nav id="tabs">
+    <button data-tab="chat" class="active">Ask</button>
+    <button data-tab="commits">Commits</button>
+    <button data-tab="kb">Knowledge base</button>
+    <button data-tab="latency">Latency</button>
+    <button data-tab="eval">Evaluation</button>
+    <button id="logoutBtn" class="hidden">Log out</button>
+  </nav>
+</header>
+
+<section id="loginView" class="login panel hidden">
+  <h2 style="margin-top:0">Sign in</h2>
+  <form id="loginForm">
+    <input id="username" placeholder="Username" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password (min 8 characters)" autocomplete="current-password" required>
+    <div class="row"><button class="primary" type="submit">Sign in</button><button class="ghost" type="button" id="registerBtn">Create account</button></div>
+    <div id="loginError" class="error"></div>
+  </form>
+</section>
+
+<main id="appView">
+  <!-- ASK -->
+  <section data-view="chat">
+    <div class="chat-layout">
+      <div class="panel">
+        <div id="messages" class="messages">
+          <div class="muted small">Ask about the code or its history. Every answer cites evidence such as <span class="cite">E1</span>; click a citation to see its source.</div>
+          <div class="row suggestions" id="suggestions"></div>
+        </div>
+        <form id="askForm" class="row" style="margin-top:12px; align-items:flex-end">
+          <textarea id="question" rows="2" placeholder="e.g. Why was the email sending function changed?" required></textarea>
+          <button class="primary" id="askBtn" type="submit">Ask</button>
+        </form>
+        <label class="small muted row" style="margin-top:6px"><input type="checkbox" id="useCache" checked style="width:auto"> use cache</label>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><strong>Evidence</strong><span class="badge" id="evCount">0 sources</span></div>
+        <div id="evidence" style="margin-top:10px" class="small muted">Evidence for the latest answer appears here.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMITS -->
+  <section data-view="commits" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><strong>Commit timeline (indexed)</strong>
+        <div class="row" style="width:auto"><input id="fileFilter" placeholder="filter by file path" style="width:240px"><button class="ghost" id="loadCommits">Load</button></div></div>
+      <table style="margin-top:10px"><thead><tr><th>Commit</th><th>Message</th><th>Author</th><th>Date</th><th>Files</th></tr></thead><tbody id="commitRows"></tbody></table>
+    </div>
+  </section>
+
+  <!-- KNOWLEDGE BASE -->
+  <section data-view="kb" class="hidden">
+    <div class="grid2">
+      <div class="panel"><div class="muted small">Last indexed commit</div><div class="stat" id="kbSha">–</div><div class="small muted" id="kbWhen"></div></div>
+      <div class="panel"><div class="muted small">Chunks in knowledge base</div><div class="stat" id="kbChunks">–</div><div class="small muted" id="kbCache"></div></div>
+      <div class="panel"><div class="muted small">Update</div>
+        <div class="row" style="margin-top:8px"><button class="primary" data-reindex="incremental">Incremental update</button><button class="ghost" data-reindex="full">Full rebuild</button></div>
+        <div class="small muted" style="margin-top:6px">Normally automatic: GitHub webhook / kb-update Action on every push, PR and issue.</div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <strong>Indexing jobs</strong>
+      <table style="margin-top:8px"><thead><tr><th>#</th><th>Kind</th><th>Trigger</th><th>Status</th><th>Result</th><th>Created</th></tr></thead><tbody id="jobRows"></tbody></table>
+    </div>
+  </section>
+
+  <!-- LATENCY -->
+  <section data-view="latency" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><strong>Latency by stage (milliseconds, measured on this server)</strong>
+        <select id="latGroup" style="width:auto"></select></div>
+      <p class="small muted" id="latSamples"></p>
+      <table><thead><tr><th>Stage</th><th class="num">n</th><th class="num">P50</th><th class="num">P95</th><th class="num">P99</th><th style="width:35%">P50</th></tr></thead><tbody id="latRows"></tbody></table>
+      <p class="small muted">v1 baseline for comparison: average end-to-end RAG answer 37,110 ms (Llama 3.2 1B, local VM, 20 questions). P99 is shown only with ≥ 100 samples.</p>
+    </div>
+  </section>
+
+  <!-- EVALUATION -->
+  <section data-view="eval" class="hidden">
+    <div class="panel"><strong>Evaluation results</strong><div id="evalBody" class="small" style="margin-top:10px">Loading…</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const state = { access: sessionStorage.getItem("rha_access"), refresh: sessionStorage.getItem("rha_refresh"), history: [], authRequired: false };
+
+function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function api(path, options = {}, retry = true) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (state.access) headers.Authorization = `Bearer ${state.access}`;
+  const res = await fetch(path, { ...options, headers });
+  if (res.status === 401 && retry && state.refresh) {
+    if (await refreshToken()) return api(path, options, false);
+  }
+  if (res.status === 401) { showLogin(); throw new Error("Login required"); }
+  return res;
+}
+
+async function refreshToken() {
+  const res = await fetch("/api/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: state.refresh }) });
+  if (!res.ok) return false;
+  saveTokens(await res.json()); return true;
+}
+function saveTokens(t) {
+  state.access = t.access_token; state.refresh = t.refresh_token;
+  sessionStorage.setItem("rha_access", t.access_token); sessionStorage.setItem("rha_refresh", t.refresh_token);
+}
+function showLogin() { $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); }
+function showApp() { $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); $("#logoutBtn").classList.toggle("hidden", !state.access); }
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#loginError").textContent = "";
+  const body = JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value });
+  const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  if (!res.ok) { $("#loginError").textContent = (await res.json()).detail || "Login failed"; return; }
+  saveTokens(await res.json()); showApp(); init();
+});
+$("#registerBtn").addEventListener("click", async () => {
+  const body = JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value });
+  const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  const data = await res.json().catch(() => ({}));
+  $("#loginError").textContent = res.ok ? "Account created — now sign in."
+    : (Array.isArray(data.detail) ? data.detail[0].msg : data.detail) || "Registration failed";
+});
+$("#logoutBtn").addEventListener("click", () => { sessionStorage.clear(); state.access = state.refresh = null; showLogin(); });
+
+// ---------------------------------------------------------------- tabs
+$$("#tabs button[data-tab]").forEach(b => b.addEventListener("click", () => {
+  $$("#tabs button[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+  $$("main section[data-view]").forEach(s => s.classList.toggle("hidden", s.dataset.view !== b.dataset.tab));
+  ({ commits: loadCommits, kb: loadKb, latency: loadLatency, eval: loadEval }[b.dataset.tab] || (() => {}))();
+}));
+
+// ---------------------------------------------------------------- answer rendering
+function renderAnswer(text) {
+  const lines = esc(text).split(/\n/);
+  let html = "", inList = false;
+  for (const raw of lines) {
+    const line = raw.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${line.replace(/^\s*([-*]|\d+\.)\s+/, "")}</li>`;
+    } else {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (line.trim()) html += `<p>${line}</p>`;
+    }
+  }
+  if (inList) html += "</ul>";
+  return html.replace(/\[E(\d+)\]/g, '<span class="cite" data-ev="E$1">E$1</span>');
+}
+
+function renderEvidence(items) {
+  $("#evCount").textContent = `${items.length} source${items.length === 1 ? "" : "s"}`;
+  if (!items.length) { $("#evidence").innerHTML = '<div class="muted">No evidence retrieved.</div>'; return; }
+  $("#evidence").innerHTML = items.map(e => {
+    const where = e.file_path ? `${esc(e.file_path)}${e.start_line ? `:${e.start_line}-${e.end_line}` : ""}` : "";
+    const ref = e.commit_sha ? `commit ${esc(e.commit_sha.slice(0, 10))}` : e.number ? `#${e.number}` : "";
+    const link = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">open on GitHub ↗</a>` : "";
+    return `<div class="ev" id="ev-${e.id}"><h4><span class="cite">${e.id}</span><span class="badge">${esc(e.source_type)}</span>${esc(e.symbol || "")}</h4>
+      <div class="muted">${[where, ref, e.author, (e.date || "").slice(0, 10)].filter(Boolean).map(esc).join(" · ")}</div>
+      ${e.message ? `<div>${esc(e.message)}</div>` : ""}
+      <details><summary class="small">show text</summary><pre>${esc(e.text)}</pre></details>${link}</div>`;
+  }).join("");
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest(".cite[data-ev]"); if (!c) return;
+  const card = $(`#ev-${c.dataset.ev}`); if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1200);
+});
+
+function addMessage(role, html) {
+  const div = document.createElement("div"); div.className = `msg ${role}`; div.innerHTML = html;
+  $("#messages").appendChild(div); $("#messages").scrollTop = $("#messages").scrollHeight; return div;
+}
+
+// ---------------------------------------------------------------- ask (SSE streaming)
+$("#askForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const question = $("#question").value.trim(); if (!question) return;
+  $("#question").value = ""; $("#askBtn").disabled = true;
+  addMessage("user", esc(question));
+  const bot = addMessage("bot", '<div class="answer muted">Retrieving evidence…</div><div class="meta"></div>');
+  let text = "";
+  try {
+    const res = await api("/api/chat/stream", { method: "POST", body: JSON.stringify({ question, history: state.history.slice(-6), use_cache: $("#useCache").checked }) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+        const data = block.split("\n").find(l => l.startsWith("data: "));
+        if (!data) continue;
+        const ev = JSON.parse(data.slice(6));
+        if (ev.type === "status") $(".answer", bot).textContent = ev.stage === "generating" ? "Generating answer…" : `Searching (${ev.intent || ""})…`;
+        else if (ev.type === "evidence") renderEvidence(ev.evidence);
+        else if (ev.type === "token") { text += ev.text; $(".answer", bot).classList.remove("muted"); $(".answer", bot).innerHTML = renderAnswer(text); }
+        else if (ev.type === "error") throw new Error(ev.message);
+        else if (ev.type === "done") finishAnswer(bot, ev, question);
+      }
+    }
+  } catch (err) {
+    $(".answer", bot).innerHTML = `<span class="error">${esc(err.message)}</span>`;
+  } finally { $("#askBtn").disabled = false; }
+});
+
+function finishAnswer(bot, ev, question) {
+  $(".answer", bot).innerHTML = renderAnswer(ev.answer);
+  renderEvidence(ev.evidence || []);
+  const t = ev.timings || {}, cit = ev.citations || {};
+  const citeBadge = !ev.evidence?.length ? "" : cit.valid ? '<span class="badge ok">citations verified</span>' : `<span class="badge warn">unverified citations ${esc((cit.invalid || []).join(", "))}</span>`;
+  $(".meta", bot).innerHTML = `<span class="badge">${esc(ev.intent)}</span>${citeBadge}
+    ${ev.cache_hit ? '<span class="badge ok">cache hit</span>' : ""}
+    <span>first token ${Math.round(t.ttft_ms ?? 0)} ms · total ${Math.round(t.total_ms ?? 0)} ms</span>
+    <span>${esc(ev.model || "")}</span>
+    <button class="ghost small" data-fb="1">👍</button><button class="ghost small" data-fb="-1">👎</button>`;
+  $$("[data-fb]", bot).forEach(b => b.addEventListener("click", async () => {
+    await api("/api/feedback", { method: "POST", body: JSON.stringify({ query_id: ev.query_id, rating: Number(b.dataset.fb) }) });
+    $$("[data-fb]", bot).forEach(x => x.disabled = true);
+  }));
+  state.history.push({ role: "user", content: question }, { role: "assistant", content: ev.answer.slice(0, 600) });
+}
+
+["Why was the email sending code changed?", "What caused the most recent bug fix?", "Which pull requests changed the classifier?", "How do I run this project?"]
+  .forEach(q => { const b = document.createElement("button"); b.className = "ghost"; b.textContent = q; b.onclick = () => { $("#question").value = q; $("#question").focus(); }; $("#suggestions").appendChild(b); });
+
+// ---------------------------------------------------------------- commits
+async function loadCommits() {
+  const fp = $("#fileFilter").value.trim();
+  const res = await api(`/api/commits?limit=60${fp ? `&file_path=${encodeURIComponent(fp)}` : ""}`);
+  const data = await res.json();
+  const repo = data.repository;
+  $("#commitRows").innerHTML = data.commits.map(c => `<tr>
+    <td><a href="https://github.com/${esc(repo)}/commit/${esc(c.sha)}" target="_blank" rel="noopener"><code>${esc(c.short_sha)}</code></a></td>
+    <td>${esc(c.message)}</td><td>${esc(c.author)}</td><td>${esc((c.date || "").slice(0, 10))}</td>
+    <td class="small muted">${c.files.slice(0, 4).map(esc).join("<br>")}${c.files.length > 4 ? `<br>+${c.files.length - 4} more` : ""}</td></tr>`).join("")
+    || '<tr><td colspan="5" class="muted">No commits indexed yet — run an index from the Knowledge base tab.</td></tr>';
+}
+$("#loadCommits").addEventListener("click", loadCommits);
+
+// ---------------------------------------------------------------- knowledge base
+async function loadKb() {
+  const data = await (await api("/api/kb/status")).json();
+  const s = data.state || {};
+  $("#kbSha").textContent = s.last_indexed_sha ? s.last_indexed_sha.slice(0, 10) : "not indexed";
+  $("#kbWhen").textContent = s.last_indexed_at ? `${s.last_indexed_at} · branch ${data.branch}` : "";
+  $("#kbChunks").textContent = s.chunk_count ?? "–";
+  $("#kbCache").textContent = `cache: ${data.cache_backend}`;
+  $("#jobRows").innerHTML = data.jobs.map(j => {
+    const cls = j.status === "succeeded" ? "ok" : j.status === "failed" ? "bad" : "warn";
+    const st = j.stats || {};
+    const summary = j.error ? esc(j.error.slice(0, 120)) : st.mode ? `${esc(st.mode)} · embedded ${st.embedded ?? 0}${st.seconds != null ? ` · ${st.seconds}s` : ""}` : "";
+    return `<tr><td>${j.id}</td><td>${esc(j.kind)}</td><td>${esc(j.trigger)}</td><td><span class="badge ${cls}">${esc(j.status)}</span></td><td class="small">${summary}</td><td class="small muted">${esc(j.created_at)}</td></tr>`;
+  }).join("") || '<tr><td colspan="6" class="muted">No jobs yet.</td></tr>';
+}
+$$("[data-reindex]").forEach(b => b.addEventListener("click", async () => {
+  b.disabled = true; await api(`/api/kb/reindex?mode=${b.dataset.reindex}`, { method: "POST" }); setTimeout(() => { b.disabled = false; loadKb(); }, 800);
+}));
+
+// ---------------------------------------------------------------- latency
+let latencyData = null;
+async function loadLatency() {
+  latencyData = await (await api("/api/metrics/latency")).json();
+  const sel = $("#latGroup"), current = sel.value || "all";
+  sel.innerHTML = Object.keys(latencyData.groups).map(g => `<option ${g === current ? "selected" : ""}>${esc(g)}</option>`).join("") || "<option>all</option>";
+  sel.onchange = renderLatency; renderLatency();
+}
+function renderLatency() {
+  const g = latencyData.groups[$("#latGroup").value] || {};
+  $("#latSamples").textContent = `${latencyData.samples} recorded questions.`;
+  const max = Math.max(1, ...Object.values(g).map(s => s.p50 || 0));
+  const fmt = v => v == null ? "–" : Math.round(v).toLocaleString();
+  $("#latRows").innerHTML = Object.entries(g).filter(([, s]) => s.count).map(([stage, s]) => `<tr><td>${esc(stage.replace(/_ms$/, ""))}</td>
+    <td class="num">${s.count}</td><td class="num">${fmt(s.p50)}</td><td class="num">${fmt(s.p95)}</td><td class="num">${fmt(s.p99)}</td>
+    <td><div class="bar" style="width:${(100 * (s.p50 || 0) / max).toFixed(1)}%"></div></td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted">No measurements yet — ask some questions first.</td></tr>';
+}
+
+// ---------------------------------------------------------------- evaluation
+async function loadEval() {
+  const d = await (await api("/api/evaluation")).json();
+  const rows = [];
+  const b = d.baseline || {}, r = d.rag || {};
+  const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] != null) return o[k]; return null; };
+  rows.push(["v1 no-RAG baseline (Llama 3.2 1B)", pick(b, "success_rate_percent", "success_rate"), pick(b, "average_latency_seconds")]);
+  rows.push(["v1 RAG (semantic, top-5)", pick(r, "success_rate_percent", "success_rate"), pick(r, "average_latency_seconds")]);
+  let html = `<table><thead><tr><th>Configuration</th><th class="num">Success %</th><th class="num">Avg latency (s)</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td>${esc(x[0])}</td><td class="num">${x[1] ?? "–"}</td><td class="num">${x[2] ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+  const lat = d.v2?.latency;
+  if (lat?.configs) {
+    html += `<h4>v2 latency benchmark (${esc(lat.created_at || "")})</h4><table><thead><tr><th>Config</th><th class="num">n</th><th class="num">P50 ms</th><th class="num">P95 ms</th><th class="num">TTFT P50 ms</th></tr></thead><tbody>
+      ${Object.entries(lat.configs).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.total_ms?.count ?? "–"}</td><td class="num">${v.total_ms?.p50 ?? "–"}</td><td class="num">${v.total_ms?.p95 ?? "–"}</td><td class="num">${v.ttft_ms?.p50 ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+  } else html += '<p class="muted">No v2 benchmark file yet. Run <code>python -m evaluation.latency_benchmark</code>.</p>';
+  $("#evalBody").innerHTML = html;
+}
+
+// ---------------------------------------------------------------- init
+async function init() {
+  try {
+    const kb = await (await api("/api/kb/status")).json();
+    $("#repoName").textContent = `${kb.repository} · ${kb.branch}`;
+    showApp();
+  } catch { /* showLogin already called */ }
+}
+(async () => {
+  const me = await fetch("/api/auth/me", { headers: state.access ? { Authorization: `Bearer ${state.access}` } : {} });
+  if (me.status === 401 && !state.refresh) { showLogin(); return; }
+  init();
+})();
+</script>
+</body>
+</html>

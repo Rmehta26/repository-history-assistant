@@ -1,0 +1,80 @@
+# Evaluation report
+
+## 1. Research question
+Does a RAG system that combines **code and development history** (commits, diffs, PRs, issues), with evidence citations, answer developer questions more reliably than an LLM without retrieval? What does the retrieval and orchestration cost in latency?
+
+## 2. v1 results (measured, mid-term)
+| Metric | No-RAG | v1 RAG |
+|---|---:|---:|
+| Questions | 20 | 20 |
+| Success rate | 95% | 100% |
+| Expected-source hit rate | n/a | 90% |
+| Average keyword coverage | 23.71% | 17.25% |
+| Average latency | 11.32 s | 37.11 s |
+| Fallback answers (LLM timeout) | – | 30% |
+
+Lessons:
+- Keyword coverage under-rates grounded answers, so v2 adds citation validity and a human rating.
+- The 1B model with `num_predict=60` truncated many answers.
+- Latency was dominated by generation.
+
+## 3. v2 method
+* **Dataset:** the 20 v1 questions (`evaluation/questions.json`) plus your verified history, bug and PR questions in `evaluation/questions_v2.json`. Start from `questions_v2.example.json`, and only add questions whose correct answer you have checked in the target repository.
+* **Runner:** `python -m evaluation.run_eval_v2 --base-url <url>` writes `evaluation/results/eval_v2_<timestamp>.json`.
+* **Metrics per question:**
+  - expected-source hit (same rule as v1, plus "git history" matches any commit evidence)
+  - citation validity (every `[E#]` exists and the answer cites evidence)
+  - evidence count, intent and prompt version
+  - insufficient-evidence flag
+  - keyword coverage (kept for comparability with v1)
+  - client-side total time and time to first token
+* **Human rating:** rate a sample of 20 answers yourself on a 1–3 scale for correctness and usefulness, using the 👍/👎 buttons or a spreadsheet. Report it separately.
+* **Comparisons to run:**
+  1. no-RAG vs v1 configuration vs v2.
+  2. Semantic-only vs hybrid: set `KEYWORD_WEIGHT=0` to approximate semantic-only.
+  3. Prompt versions: add `answer_v2.md` and change `ACTIVE` in `rag/prompts/__init__.py`.
+  4. Models: local 1B vs a hosted model.
+
+## 4. v2 results (measured 28–29 Nov 2026)
+
+**Machine:** Windows 11 Home laptop (i5-1135G7, 7.7 GB RAM, NVIDIA MX350 2 GB), local `.venv`, except the "v1 RAG, Ubuntu VM" column, which is the unchanged baseline. **Questions:** the 20 v1 questions (`evaluation/questions.json`). `questions_v2.json` does not exist yet. **Runs:** 3 per configuration; values are the mean, with the range across runs in brackets when the runs differ. **Summary file:** `evaluation/results/step6_summary_20261128T204544Z.json`, computed only from the files listed in it.
+
+| Metric | No RAG, this PC | v1 RAG, Ubuntu VM (baseline) | v1 RAG, this PC | v2 · `llama3.2:1b` | v2 · Gemini `gemini-3.5-flash-lite` |
+|---|---:|---:|---:|---:|---:|
+| Success rate | 100% | 100% | 100% | 100% | 100% |
+| Expected-source hit rate | n/a | 90% | 90% | 85% | 85% |
+| Citation validity rate | n/a | not measured | not measured | 80% (75–85) | **100%** |
+| Insufficient-evidence rate | n/a | not measured | not measured | 28.33% (25–30) | 35% |
+| Average keyword coverage | 24.16% (22.71–26.05) | 17.25% | not computed by the v1 script | 54.14% (50.67–59.70) | **68.56%** (63.75–72.92) |
+| Answers that fell back after an LLM timeout | – | 30% | 0% | – | – |
+| Latency | see `LATENCY_ANALYSIS.md` §4 | | | | |
+
+Result files: no RAG `no_rag_run{1,2,3}_*`, v1 `v1_rag_run{1,2,3}_*`, v2 `llama3.2:1b` `eval_v2_20261128T195205Z.json`, `…200434Z.json`, `…201607Z.json`, v2 Gemini `eval_v2_20261128T192651Z.json`, `…192918Z.json`, `…193140Z.json` (run with `--delay 6`). **Excluded:** `eval_v2_20261128T191840Z.json`, `…191926Z.json`, `…191955Z.json`: Gemini free-tier per-minute limit (HTTP 429 on 23 of 60 requests).
+
+**Split by what each question is about** (all 3 runs pooled, 42 answers for Q01–Q14 and 18 for Q15–Q20 per configuration):
+
+| | v2 Gemini · Q01–Q14 | v2 Gemini · Q15–Q20 | v2 `llama3.2:1b` · Q01–Q14 | v2 `llama3.2:1b` · Q15–Q20 |
+|---|---:|---:|---:|---:|
+| Expected-source hit | 100% | 50% | 100% | 50% |
+| Citation validity | 100% | 100% | 73.81% | 94.44% |
+| Insufficient evidence | 7.14% | 100% | 33.33% | 16.67% |
+| Keyword coverage | 81.67% | 37.96% | 64.84% | 29.17% |
+
+### Findings
+1. **Grounding:** with Gemini, every answer's citations were valid (100% in all 3 runs), against 80% with the 1B model. A stronger model follows the "cite `[E#]`" instruction far more reliably.
+2. **Keyword coverage rose from 24.16% (no RAG, this PC) and 17.25% (v1 baseline) to 68.56% (v2 Gemini).** This partly reflects longer answers: v1 and no-RAG stop at 60 tokens, v2 at 400.
+3. **Q15–Q20 ask about the Repository History Assistant's own history**, for example "the live repository timeline", "expandable evidence details" and `answer_generator.py`. They are not about `AI-Email-Automation-System`. v1's knowledge base was built mostly from that project's own repository (46 of its 53 chunks have `repository = /home/rashmi/repository-history-assistant`), while v2 indexes only `Rmehta26/AI-Email-Automation-System`. With Gemini, v2 answers "insufficient evidence" to all of them instead of inventing an answer. That is the intended behaviour, but it lowers the headline source-hit rate (85% against v1's 90%). The 1B model answered "insufficient" less often (16.67%) on these questions, so it more often attempted an answer although the indexed evidence does not cover these topics. Those answers have not been checked by hand.
+4. **On the questions about the indexed repository (Q01–Q14), v2 found an expected source in 100% of answers** with both models.
+5. **Q08 is a real v2 miss:** the README has a metrics table (lines 23–28: accuracy 95%, precision 100%, recall 90%, F1 94.7%), yet v2 with Gemini answered "insufficient" in all 3 runs. The README chunk it retrieved was evidently not the section with the table, a ranking or chunking weakness to fix.
+
+### Human rating
+**Not done yet:** it needs the author to rate 20 answers (1–3 for correctness and usefulness). The answers are in the `eval_v2_*.json` files above.
+
+## 5. Threats to validity
+- Small question set (20), and a single target repository. A larger verified set (`questions_v2.json`, about 60 questions about the indexed repository) is the next step.
+- **v1 and v2 knowledge bases differ:** v1 indexed mostly its own repository, and v2 indexes the target repository. Q15–Q20 therefore cannot be compared like for like.
+- The expected-source rule is lenient: `"git history"` matches **any** commit evidence, so a hit does not prove the right commit was found (for example Q16–Q18).
+- Expected sources and keywords were written by the author.
+- Keyword coverage is a weak proxy for answer quality, and it rises with answer length (60 tokens for v1 and no-RAG, 400 for v2).
+- Hosted-model results depend on the provider. Gemini was used on the free tier with a 6 s gap between requests (not timed).
+- The bug questions must reflect real bugs in the target repository. The target repository has only 3 commits, so history and bug questions are limited.
