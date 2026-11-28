@@ -1,11 +1,11 @@
 name: AI test generation (Qodo Cover)
 
 # CodiumAI is now Qodo. Qodo Cover (cover-agent) generates unit tests that raise coverage.
-# It is open source and no longer maintained (since 2025-06); the archived repository's
-# default branch no longer changes, which effectively pins it. Pin a commit SHA if you prefer.
+# It is open source and no longer maintained (since 2025-06); it is installed from a pinned commit.
 # Generated tests are pushed to a separate branch and opened as a DRAFT PR for human review.
-# Trigger: add label "ai-tests" to a PR, or run manually. Secret: OPENAI_API_KEY
-# (or another LiteLLM-supported key, set via the MODEL input).
+# Trigger: add label "ai-tests" to a PR, or run manually.
+# Model: any LiteLLM model. Default is Google Gemini ("gemini/<model>", secret GEMINI_API_KEY);
+# for OpenAI set the MODEL input (e.g. gpt-4o-mini) and add secret OPENAI_API_KEY.
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ on:
         default: "tests/test_rag_v2.py"
       model:
         description: "LiteLLM model name"
-        default: "gpt-4o-mini"
+        default: "gemini/gemini-3.5-flash-lite"
   pull_request:
     types: [labeled]
 
@@ -49,10 +49,11 @@ jobs:
 
       - name: Generate tests
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SOURCE: ${{ inputs.source_file || 'rag/evidence.py' }}
           TEST: ${{ inputs.test_file || 'tests/test_rag_v2.py' }}
-          MODEL: ${{ inputs.model || 'gpt-4o-mini' }}
+          MODEL: ${{ inputs.model || 'gemini/gemini-3.5-flash-lite' }}
         run: |
           cover-agent \
             --source-file-path "$SOURCE" \
