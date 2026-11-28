@@ -200,3 +200,29 @@ def test_percentiles():
     summary = summarize(values)
     assert summary["p99"] == 99.0 and summary["count"] == 100
     assert summarize([1.0])["p99"] is None
+
+
+def test_build_url_returns_none_when_no_path():
+    meta = {"source_type": "code"}
+    assert build_url(meta, "acme/app") is None
+
+
+def test_build_url_with_different_start_end_and_blob():
+    meta = {
+        "github_url": "https://github.com/acme/app/blob/main/auth.py",
+        "start_line": 10,
+        "end_line": 15,
+    }
+    url = build_url(meta, "acme/app")
+    assert url == "https://github.com/acme/app/blob/main/auth.py#L10-L15"
+
+
+def test_evidence_label_fallback():
+    ev = Evidence(id="E1", chunk_id="a", source_type="doc")
+    assert ev.label == "doc"
+
+
+def test_as_int_invalid_type_or_value():
+    from rag.evidence import _as_int
+    assert _as_int([1, 2]) is None
+    assert _as_int("not_an_int") is None
