@@ -58,4 +58,8 @@ Tests never call real LLMs or GitHub. They use a fake chat model, a deterministi
 
 **Reviewer's note:** the last test exercises a private helper (`_as_int`), which is an implementation detail. That is the kind of test the review guidance says to question.
 
+**Qodo PR-Agent (`ai-review.yml`)** ran on [PR #1](https://github.com/Rmehta26/repository-history-assistant/pull/1) (run 46194737093, `gemini/gemini-3.5-flash-lite`). It rewrote the PR description and posted a **"PR Reviewer Guide"** comment as `github-actions[bot]`: estimated review effort 1/5, "PR contains tests", no security concerns.
+- **An earlier run exited 0 without posting anything,** because the GitHub provider extra was missing (`No module named 'github'`).
+- **Fix:** the workflow now installs `pr-agent[github]==0.50.0` with `PyGithub==2.10.0`, and **fails** if PR-Agent logs "Failed to process the command".
+
 **Note on the workflow:** generation worked, but the workflow's final step failed with *"GitHub Actions is not permitted to create or approve pull requests"*. This is a repository setting that is off by default. The PR was opened by the author from the branch the workflow had pushed. To let the workflow open PRs itself, enable *Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests*.

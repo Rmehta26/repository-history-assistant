@@ -30,9 +30,11 @@ from rag.evidence import (
     check_citations,
     from_retrieved,
 )
+from rag.history_overview import is_aggregate_history_question, overview_item
 from rag.lc_retriever import RepositoryRetriever, document_to_item
 from rag.llm import chat_model_candidates
 from rag.prompts import prompt_for
+from rag.store import get_collection
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +129,12 @@ def _make_retriever_node(branch: str):
             item = document_to_item(document)
             item["branch"] = branch
             items.append(item)
+        if branch == "history" and is_aggregate_history_question(state["question"]):
+            # questions about the whole history need the commit list, not just top-k chunks
+            overview = overview_item(get_collection(), settings.repository_full_name)
+            if overview:
+                overview["branch"] = branch
+                items.insert(0, overview)
         return {
             "retrieved": items,
             "timings": {f"retrieve_{branch}_ms": round((time.perf_counter() - started) * 1000, 2)},

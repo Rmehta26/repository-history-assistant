@@ -1,6 +1,20 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: closing gaps in the project objectives
+- **Objective 2 (whole-history questions):** new `rag/history_overview.py`.
+  - For history questions about the repository as a whole ("how many commits", "most recent change", "who authored…", "which files…"), the history retriever adds one commit-log evidence item. It holds the short SHA, date, author, subject and files of each commit, newest first.
+  - It is built from the commit chunks already indexed, so no git command runs at question time.
+  - Tests: `tests/test_history_overview.py` (5). 68 tests pass.
+- **Objectives 2, 4 and 5 (real history to explain):** in the indexed repository `Rmehta26/AI-Email-Automation-System`, three real defects were reported and fixed with tests, published with the author's approval:
+  - issue #1 → PR #4: a reply-only PATCH wiped the status;
+  - issue #2 → PR #5: the processor's 2 s AI timeout made it save default data silently;
+  - issue #3 → PR #6: the 80/20 comment did not match `test_size=0.25`.
+  - Each commit message explains the cause. The author merges the PRs.
+- **Objective 8 (groundedness):** `evaluation/human_rating_2026-11-29.csv` has 20 real Gemini answers (10 code, 4 history, 6 bug, a fixed stratified sample) with their references, for the author to rate for correctness, groundedness and usefulness.
+- **Objective 7 (productivity):** `evaluation/productivity_pilot.md` is a 6-task timed pilot (tool vs GitHub search only), for the author to run. It is clearly labelled a pilot (n = 1).
+- **Qodo:** PR-Agent verified on [PR #1](https://github.com/Rmehta26/repository-history-assistant/pull/1). It updated the description and posted a "PR Reviewer Guide". `ai-review.yml` now installs `pr-agent[github]` and fails on PR-Agent errors, after an earlier run exited 0 without posting anything.
+
 ### 2026-11-29: GitHub, CI and security (step 8)
 - **Pushed** to the new private repo `Rmehta26/repository-history-assistant` (commit `b48ce28`, author identity is the GitHub no-reply address).
 - **Workflows hardened:**
