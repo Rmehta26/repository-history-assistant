@@ -113,6 +113,40 @@ push / PR / issue on GitHub
 
 Future scale-up path, intentionally not used: PostgreSQL instead of SQLite, Qdrant, Celery workers, Kubernetes, Prometheus/Grafana.
 
+## CI/CD pipeline (GitHub Actions)
+
+```mermaid
+flowchart LR
+  push[push / PR to main] --> ci[ci.yml]
+  push --> sec[security.yml]
+  push --> build[build.yml]
+  push --> kb[kb-update.yml]
+  ci --> py[ruff + pytest + coverage]
+  ci --> img[Podman build + /api/health smoke test]
+  ci --> apk[Android unit tests + debug APK]
+  sec --> gl[gitleaks, checksum-verified]
+  sec --> pa[pip-audit, pinned]
+  sec --> tv[Trivy image scan]
+  build --> ghcr[(GHCR image tagged with the git SHA)]
+  ghcr -. manual approval .-> deploy[deploy.yml: SSH, compose.prod.yaml, rollback]
+  kb -. signed call .-> api[/api/webhooks/ci/]
+  label[label ai-tests / manual run] --> tg[test-gen.yml: Qodo Cover on Gemini] --> dpr[draft PR, human review]
+  pr[PR opened] --> rv[ai-review.yml: Qodo PR-Agent comments]
+  issue[issue labelled ai-fix] --> i2p[issue-to-pr.yml: agent opens draft PR]
+```
+
+Every third-party action is pinned to a full commit SHA, with its version noted in a comment. Workflows default to `permissions: contents: read`, and only the draft-PR workflows get write access. No workflow uses `pull_request_target`, and nothing is merged automatically.
+
+## As verified in November 2026
+
+| Part | How it runs | Evidence |
+|---|---|---|
+| Primary LLM | Gemini `gemini-3.5-flash-lite` through Google's OpenAI-compatible endpoint (`LLM_PROVIDER=openai_compatible`), with Ollama `llama3.2:1b` as the fallback. The answer's `model` field names the model that actually answered | `docs/LATENCY_ANALYSIS.md` |
+| Vector store | Embedded Chroma locally. v2 uses the collection `repository_history_v2`, so it never mixes with v1's `repository_history` (kept for the v1 baseline) | `CHANGELOG.md` (step 6) |
+| Embeddings | Ollama `nomic-embed-text` on the local GPU | `docs/LATENCY_ANALYSIS.md` |
+| Containers | Image built and smoke-tested with Podman in CI (Linux). The full compose stack has not been run on a server yet | `docs/CHECKLIST.md` item 14 |
+| Android | Compiled and unit-tested in CI; not yet run on a device | `docs/ANDROID_SETUP.md` |
+
 ## Security model
 
 * JWT access tokens (30 min) and refresh tokens (7 days), HS256, with a secret of at least 32 characters. Passwords are hashed with scrypt.

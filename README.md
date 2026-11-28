@@ -37,7 +37,30 @@ podman compose -f compose.yaml -f compose.dev.yaml exec api python -m scripts.in
 ```
 Then open http://127.0.0.1:8000/app (new dashboard) or http://127.0.0.1:8000/ (v1 dashboard). API docs are at http://127.0.0.1:8000/docs.
 
-Without containers (for quick debugging): `py -3.12 -m venv .venv; .venv\Scripts\activate; pip install -r requirements-dev.txt; python -m scripts.index_repo --mode full; uvicorn backend.main:app --reload`.
+### Without containers (verified on Windows 11, Nov 2026)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup_local.ps1    # finds Python 3.12 (py, PATH or uv), creates .venv, installs, creates .env
+ollama pull nomic-embed-text
+.\.venv\Scripts\python.exe -m scripts.index_repo --mode full
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+For fast answers, use a hosted model in `.env`. For example, Gemini: `LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `OPENAI_MODEL=gemini-3.5-flash-lite`, and your key in `OPENAI_API_KEY`. Keep `LLM_FALLBACK_PROVIDER=ollama` as a safety net.
+
+## Results (measured, Nov 2026)
+
+All numbers come from files in `evaluation/results/`, measured on a Windows 11 laptop (i5-1135G7, 7.7 GB RAM, MX350); see the two reports for the details and caveats.
+
+| | No RAG | v1 RAG | v2 · `llama3.2:1b` | v2 · Gemini |
+|---|---:|---:|---:|---:|
+| Full answer, P50 | 6.38 s | 9.64 s | 32.16 s | **1.41 s** |
+| First token, P50 | no streaming | no streaming | **0.75 s** | 1.16 s |
+| Cited answer, cached | – | – | 0.028 s | 0.027 s |
+| Expected-source hit (20 v1 questions) | n/a | 90% | 85% | 85% |
+| Citation validity | n/a | not measured | 80% | **100%** |
+| Expected-source hit (60 verified v2 questions) | – | – | – | **95%** |
+
+- **Incremental update after a real commit:** 2 chunks re-embedded, 5.06 s of indexing time; duplicate webhook deliveries are ignored.
+- **Detailed reports:** [Latency analysis](docs/LATENCY_ANALYSIS.md) · [Evaluation report](docs/EVALUATION_REPORT.md).
 
 ## Project layout
 
@@ -74,8 +97,17 @@ pip install -r requirements-dev.txt
 ruff check .
 python -m pytest -q
 ```
-The suite (49 tests) covers retrieval, the LangGraph routing, streaming, caching, citations, incremental indexing against real git repositories and real ChromaDB, webhooks (signature, dedup, routing), authentication, and the GitHub, embedding and LLM clients (with mocked network). See [docs/TESTING.md](docs/TESTING.md).
+**What the suite covers** (63 tests, all passing locally and in GitHub Actions):
+- retrieval and the LangGraph routing;
+- streaming, caching and citations;
+- incremental indexing against real git repositories and real ChromaDB;
+- webhooks (signature, dedup, routing) and authentication;
+- the GitHub, embedding and LLM clients (with mocked network);
+- model attribution on fallback;
+- the evaluation tooling.
+
+See [docs/TESTING.md](docs/TESTING.md).
 
 ## Documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [Deployment (Windows + live server)](docs/DEPLOYMENT.md) · [Latency analysis](docs/LATENCY_ANALYSIS.md) · [Evaluation](docs/EVALUATION_REPORT.md) · [Testing and Qodo](docs/TESTING.md) · [Android setup](docs/ANDROID_SETUP.md) · [Sweep evaluation](docs/SWEEP_EVALUATION.md) · [Company value and competitors](docs/COMPANY_VALUE_AND_COMPETITORS.md) · [Professor rubric mapping](docs/PROFESSOR_REQUIREMENTS.md) · [Checklist](docs/CHECKLIST.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Deployment (Windows + live server)](docs/DEPLOYMENT.md) · [Latency analysis](docs/LATENCY_ANALYSIS.md) · [Evaluation](docs/EVALUATION_REPORT.md) · [Testing and Qodo](docs/TESTING.md) · [Android setup](docs/ANDROID_SETUP.md) · [Sweep evaluation](docs/SWEEP_EVALUATION.md) · [Company value and competitors](docs/COMPANY_VALUE_AND_COMPETITORS.md) · [Professor rubric mapping](docs/PROFESSOR_REQUIREMENTS.md) · [Security notes](docs/SECURITY_NOTES.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Slide outline](docs/SLIDES_OUTLINE.md) · [Checklist](docs/CHECKLIST.md) · [Changelog](CHANGELOG.md)
