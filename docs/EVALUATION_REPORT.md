@@ -108,8 +108,35 @@ A signed push webhook then indexed the merge incrementally: 46 chunks embedded, 
 
 This is **one run of 5 questions**, a demonstration and not a re-run of the 60-question evaluation. The History and Bug percentages above were measured **before** these changes and have not been re-measured.
 
+### Groundedness: AI-judge rating (not human)
+At the author's request, the 20 sampled answers were rated by **Claude (an AI judge), not by a human**. This is reported separately from the human rating.
+- **Sample:** 10 code, 4 history and 6 bug answers, from `eval_v2_20261128T212400Z.json` (Gemini, before issues #1–#3 and PRs #4–#6).
+- **Method:** each answer was compared with the author-verified reference answer and with the repository code at `af384b8`. Each score has a written reason.
+- **Files:** `evaluation/results/ai_rating_2026-11-29.csv` and `ai_rating_summary_2026-11-29.json`, produced by `python -m evaluation.ai_rating`.
+
+| | Answers | Grounded Y / P / N | Grounded (Y) | Correct, mean 1–3 | Useful, mean 1–3 |
+|---|---:|---|---:|---:|---:|
+| **All** | 20 | 16 / 3 / 1 | **80%** | 1.85 | 1.95 |
+| Code | 10 | 9 / 1 / 0 | 90% | 2.10 | 2.20 |
+| History | 4 | 3 / 1 / 0 | 75% | 2.00 | 2.00 |
+| Bug | 6 | 4 / 1 / 1 | 66.7% | 1.33 | 1.50 |
+
+**What this shows:**
+- **The assistant rarely makes things up.** 16 of the 20 answers stayed within their evidence. Low correctness comes mostly from honest "insufficient evidence" answers (9 answers scored 1), where retrieval missed the chunk that held the answer (for example `model_metrics.json` and `fallback_categorize`). That is a **retrieval-recall** problem, not hallucination.
+- **The ungrounded and partly grounded cases:**
+  - **B16 (not grounded):** claims the README has no metrics. It does, at lines 21–28; the retrieved README chunk was a different section.
+  - **H04 (partly):** calls `bd38f8e` the most recent commit.
+  - **C01 (partly):** repeats the 80/20 code comment.
+  - **B04 (partly):** suggests a candidate commit without evidence.
+- **Two answers were cut off by the 400-token limit** (C10 is one). Raising `LLM_MAX_TOKENS` is a simple fix.
+
+**Limits:**
+- An AI judge is not a human study, and it may share the generator's blind spots.
+- One rater, 20 answers.
+- The retrieved chunk text was not stored, so "grounded" means consistent with the cited sources and the code.
+
 ### Human rating
-**Not done yet:** it needs the author to rate 20 answers in `evaluation/human_rating_2026-11-29.csv` (correctness 1–3, grounded Y/P/N, usefulness 1–3).
+**Not done yet:** the author's own ratings go in `evaluation/human_rating_2026-11-29.csv` (left empty on purpose). If they're filled in, report the agreement with the AI judge.
 
 ## 5. Threats to validity
 - Small question set (20), and a single target repository. A larger verified set (`questions_v2.json`, about 60 questions about the indexed repository) is the next step.

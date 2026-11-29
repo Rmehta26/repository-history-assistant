@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: groundedness rated by an AI judge (objective 8)
+- At the author's request, Claude rated the 20 sampled answers against the verified references and the code at `af384b8`, with a written reason for each score.
+- `evaluation/ai_rating.py` produces `evaluation/results/ai_rating_2026-11-29.csv` and `ai_rating_summary_2026-11-29.json`.
+- **Results:** 80% fully grounded (16 Y / 3 P / 1 N), correct 1.85 of 3, useful 1.95 of 3. Bug answers are weakest (66.7% grounded).
+- **Clearly labelled as AI, not human.** The human sheet stays empty for the author.
+- Tests: `tests/test_ai_rating.py` (2).
+
 ### 2026-11-29: premium dark design and a product landing page
 - **`frontend/app.html` redesigned** (one file, no new libraries):
   - dark theme with an animated aurora background, glass panels and a gradient accent;
