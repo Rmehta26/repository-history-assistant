@@ -175,15 +175,23 @@ def evaluation_metrics():
 
     results_dir = PROJECT_ROOT / "evaluation" / "results"
     latest = {}
+    summaries = {}
     if results_dir.exists():
         for prefix in ("latency", "eval_v2"):
             files = sorted(results_dir.glob(f"{prefix}_*.json"))
             latest[prefix] = load_json(files[-1]) if files else None
+        # measured summaries written from the result files (see docs/EVALUATION_REPORT.md)
+        for key, prefix in (("step6", "step6_summary"), ("q60", "q60_summary"), ("history_demo", "history_demo")):
+            files = sorted(results_dir.glob(f"{prefix}_*.json"))
+            summaries[key] = load_json(files[-1]) if files else None
+            if summaries[key] is not None:
+                summaries[key]["file"] = files[-1].name
     return {
         "baseline": load_json(PROJECT_ROOT / "evaluation" / "baseline_metrics.json"),
         "rag": load_json(PROJECT_ROOT / "evaluation" / "metrics.json"),
         "comparison": load_json(PROJECT_ROOT / "evaluation" / "graphs" / "comparison_values.json"),
         "v2": latest,
+        "summaries": summaries,
     }
 
 

@@ -213,6 +213,20 @@ def test_kb_status_and_commits_per_repository(widget_repo):
     assert commits["repository"] == "octo/Widget" and [c["sha"] for c in commits["commits"]] == ["fff9990000"]
 
 
+def test_kb_status_reports_chunk_composition_per_repository(widget_repo):
+    primary = client.get("/api/kb/status").json()["composition"]
+    assert primary == {"code": 1, "commit": 1, "github_issue": 1, "github_pull_request": 1, "doc": 1}
+    widget = client.get("/api/kb/status", params={"repository": "octo/Widget"}).json()["composition"]
+    assert widget == {"code": 1, "commit": 1}
+
+
+def test_evaluation_endpoint_serves_the_measured_summaries():
+    data = client.get("/api/evaluation").json()
+    assert set(data["summaries"]) == {"step6", "q60", "history_demo"}
+    for summary in data["summaries"].values():  # each one names the result file it came from
+        assert summary is None or summary["file"].endswith(".json")
+
+
 # ---------------------------------------------------------------- webhooks
 def _push(repo, ref, delivery):
     body = json.dumps({"ref": ref, "after": "abc", "repository": {"full_name": repo}}).encode()

@@ -1,6 +1,29 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: dashboard visual redesign (every page)
+- **Look:** dark branded sidebar with repository avatars and live status dots, a frosted top bar, a dotted background, gradient accents, an icon set (inline SVG), and light and dark themes. No new libraries.
+- **Ask:**
+  - an animated hero and suggestion cards;
+  - a **live pipeline tracker** on every answer (Classify → Retrieve → Rank → Generate → Verify), driven by the real SSE events. It shows "No evidence → no LLM call" when the generate step is skipped;
+  - a per-answer timing bar (retrieve, rank, generate);
+  - a "source mix" bar and typed evidence cards with icons.
+- **History:** KPI cards, a GitHub-style **contribution heatmap**, top authors, **hot files** (click one to filter), and a timeline grouped by day with merge badges.
+- **Knowledge base:** a status ring, a **composition donut** (chunks by type), update actions, and jobs with their trigger, stats and duration.
+- **Latency:** KPI cards, per-stage P50 bars with P95 shading, and a comparison with v1.
+- **Evaluation:** built only from the measured summary files: the 60-question category chart (choice of metric), the live history demo, the latency comparison and the no-RAG vs v1 vs v2 table. Each section names its source file.
+- **Login:** a two-panel layout with a feature summary.
+- **API:**
+  - `/api/kb/status` returns `composition` (chunk counts by source type);
+  - `/api/evaluation` also returns `summaries` (the latest `step6_summary`, `q60_summary` and `history_demo` files, each with its file name). Before this, the page showed only the newest raw latency file, which was the `llama3.2:1b` run.
+  - 2 tests added.
+- **Checked in the browser:**
+  - every tab renders with no JavaScript errors;
+  - no horizontal overflow at 375 px on any tab;
+  - dark theme applies;
+  - figures match the reports (for example v1 P50 9.64 s, v2 Gemini 1.41 s);
+  - a live question passed through all five pipeline stages with citations verified.
+
 ### 2026-11-29: multiple repositories and a redesigned dashboard
 - **Add repository** from the dashboard. You enter `owner/name` or a github.com URL, and it is:
   - validated, and checked on GitHub (exists, readable, default branch, private flag);

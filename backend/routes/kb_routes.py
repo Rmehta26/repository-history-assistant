@@ -40,8 +40,23 @@ def kb_status(
         "primary": target.primary,
         "state": db.get_repo_state(target.full_name),
         "cache_backend": get_cache().backend_name,
+        "composition": _composition(target),
         "jobs": jobs,
     }
+
+
+def _composition(target) -> dict[str, int]:
+    """Chunks in the repository's knowledge base, counted by source type."""
+    from rag.store import get_collection
+
+    try:
+        metas = get_collection(None if target.primary else target.collection).get(include=["metadatas"])["metadatas"]
+    except Exception:  # vector store unavailable: the status page still loads
+        return {}
+    counts: dict[str, int] = defaultdict(int)
+    for meta in metas or []:
+        counts[(meta or {}).get("source_type") or "other"] += 1
+    return dict(sorted(counts.items(), key=lambda kv: -kv[1]))
 
 
 @router.post("/kb/reindex", status_code=202)
