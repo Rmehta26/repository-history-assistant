@@ -1,6 +1,25 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: premium dark design and a product landing page
+- **`frontend/app.html` redesigned** (one file, no new libraries):
+  - dark theme with an animated aurora background, glass panels and a gradient accent;
+  - every app feature kept, plus the pipeline tracker, history heatmap, knowledge-base donut, and the chart-based Latency and Evaluation pages from `2d3c6ce`.
+- **Landing page** (what visitors see before signing in, and from "Product overview" in the sidebar):
+  - a hero with an animated demo card showing a real answer from the live demo;
+  - **live measured metrics** loaded from `/api/evaluation` (95% source found, 99.4% citations valid, 1.41 s median answer, 5/5 live history questions);
+  - the problem, with sourced statistics: Xia et al. 2018, Stack Overflow 2024 and 2025;
+  - how it works;
+  - six reasons companies would use it;
+  - a competitor table (vendor descriptions and prices checked 2026-11-29, as in `COMPANY_VALUE_AND_COMPETITORS.md`);
+  - the industry tech stack.
+- On a server with `AUTH_REQUIRED=true`, "Open the app" opens a sign-in dialog. Locally, it opens the app directly.
+- **Checked in the browser:**
+  - landing sections and metrics;
+  - all five app tabs with no JavaScript errors, figures matching the reports;
+  - a live question passed all pipeline stages with citations verified;
+  - no horizontal overflow at 375 px on either page.
+
 ### 2026-11-29: live deployment (Podman on Azure)
 - **Live at https://repo-history-assistant.indiasouthcentral.cloudapp.azure.com.**
 - **Server:** Azure for Students credit (no card), Standard_B2s, Ubuntu 24.04.5, region India South Central.
