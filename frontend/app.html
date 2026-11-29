@@ -6,79 +6,154 @@
 <title>Repository History Assistant</title>
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5b6472; --line: #e3e6ea;
-    --accent: #2457d6; --accent-soft: #e8eefc; --ok: #1a7f4b; --warn: #a15c00; --bad: #b42318;
-    --code: #f1f3f5; --radius: 10px;
+    --bg: #f4f6fb; --panel: #ffffff; --panel-2: #f9fafc; --text: #141a26; --muted: #5d6779; --line: #e2e6ef;
+    --accent: #4f46e5; --accent-2: #7c3aed; --accent-soft: #eef0ff; --ok: #12805c; --ok-soft: #e3f6ee;
+    --warn: #a35b00; --warn-soft: #fff3e0; --bad: #c0352b; --bad-soft: #fdecea; --code: #f2f4f8;
+    --t-code: #2563eb; --t-doc: #0d9488; --t-commit: #7c3aed; --t-pr: #16a34a; --t-issue: #ea580c;
+    --radius: 14px; --shadow: 0 1px 2px rgba(20,26,38,.06), 0 4px 16px rgba(20,26,38,.05);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1216; --panel: #171b21; --text: #e6e9ee; --muted: #9aa4b2; --line: #272d36;
-            --accent: #7aa2ff; --accent-soft: #1d2740; --ok: #4cc38a; --warn: #f0b252; --bad: #ff7b72; --code: #11151a; }
+    :root { --bg: #0c0f17; --panel: #141925; --panel-2: #10141e; --text: #e8ebf2; --muted: #98a2b5; --line: #242b3a;
+            --accent: #8b8cff; --accent-2: #b48cff; --accent-soft: #1d2140; --ok: #4cc38a; --ok-soft: #10261d;
+            --warn: #f0b252; --warn-soft: #2b2112; --bad: #ff7b72; --bad-soft: #2d1616; --code: #0f131c;
+            --t-code: #6ea8ff; --t-doc: #3cc7b6; --t-commit: #b48cff; --t-pr: #4ade80; --t-issue: #fb923c;
+            --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.25); }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
-  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
-  header .repo { color: var(--muted); font-size: 13px; }
-  nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
-  nav button { background: none; border: 0; padding: 7px 12px; border-radius: 8px; color: var(--muted); cursor: pointer; font: inherit; }
-  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
-  .muted { color: var(--muted); }
-  .small { font-size: 13px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  input, textarea, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; }
-  textarea { resize: vertical; min-height: 48px; }
-  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.ghost { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
-  button:disabled { opacity: .55; cursor: default; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 5px; font-size: 13px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
   .hidden { display: none !important; }
-  .chat-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
-  @media (max-width: 860px) { .chat-layout { grid-template-columns: 1fr; } }
-  .messages { display: flex; flex-direction: column; gap: 12px; max-height: 62vh; overflow-y: auto; padding-right: 4px; }
-  .msg { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); }
-  .msg.user { background: var(--accent-soft); border-color: transparent; align-self: flex-end; max-width: 90%; }
-  .msg.bot { background: var(--panel); }
-  .msg .meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .cite { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 5px; padding: 0 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin: 0 1px; }
-  .badge { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
-  .badge.ok { color: var(--ok); border-color: var(--ok); } .badge.warn { color: var(--warn); border-color: var(--warn); } .badge.bad { color: var(--bad); border-color: var(--bad); }
-  .ev { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-  .ev.flash { outline: 2px solid var(--accent); }
-  .ev h4 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .ev pre { background: var(--code); border-radius: 6px; padding: 8px; font-size: 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; margin: 6px 0 0; }
-  a { color: var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .stat { font-size: 26px; font-weight: 650; }
-  .login { max-width: 380px; margin: 60px auto; }
-  .login form { display: grid; gap: 10px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; } .tiny { font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+
+  /* ---------- layout */
+  .shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 18px 18px 14px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; color: #fff; flex: none; }
+  .brand h1 { font-size: 15px; margin: 0; line-height: 1.2; } .brand span { font-size: 12px; color: var(--muted); }
+  .side-title { padding: 10px 18px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 650; display: flex; align-items: center; }
+  #repoList { overflow-y: auto; padding: 0 10px; flex: 1; }
+  .repo-item { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; cursor: pointer; color: var(--text); font: inherit; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin-bottom: 4px; }
+  .repo-item:hover { background: var(--panel-2); }
+  .repo-item.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .repo-item .dot { grid-row: span 2; align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.busy { background: var(--warn); animation: pulse 1.2s infinite; } .dot.bad { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .repo-item .name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .repo-item .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-foot { padding: 14px; border-top: 1px solid var(--line); }
+  .add-btn { width: 100%; display: flex; gap: 8px; justify-content: center; align-items: center; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px 0; position: sticky; top: 0; z-index: 5; }
+  .repo-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .repo-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  .chip { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); background: var(--panel-2); }
+  .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+  .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+  .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+  nav#tabs { display: flex; gap: 2px; margin-top: 12px; overflow-x: auto; }
+  nav#tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 14px; color: var(--muted); cursor: pointer; font: inherit; font-weight: 550; white-space: nowrap; }
+  nav#tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  #mobileRepo { display: none; }
+  .content { padding: 22px 24px 40px; max-width: 1280px; width: 100%; }
+
+  /* ---------- controls */
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
+  textarea { resize: none; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 650; cursor: pointer; }
+  button.ghost { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 8px 13px; font: inherit; cursor: pointer; }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  button.danger { background: none; border: 1px solid var(--bad); color: var(--bad); border-radius: 10px; padding: 8px 13px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
   .error { color: var(--bad); font-size: 14px; }
-  .suggestions button { font-size: 13px; }
-  .answer p { margin: 0 0 8px; } .answer ul { margin: 0 0 8px; padding-left: 20px; }
-  code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: 13px; }
+
+  /* ---------- ask */
+  .chat-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .chat { display: flex; flex-direction: column; min-height: 66vh; }
+  .messages { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: 62vh; padding: 2px 4px 2px 0; }
+  .hero { text-align: center; padding: 34px 10px 10px; }
+  .hero .logo { width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 12px; }
+  .hero h3 { margin: 0 0 6px; font-size: 20px; }
+  .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 18px; text-align: left; }
+  .suggestions button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; font: inherit; font-size: 14px; color: var(--text); text-align: left; }
+  .suggestions button:hover { border-color: var(--accent); }
+  .suggestions button b { display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }
+  .msg { padding: 13px 15px; border-radius: 14px; }
+  .msg.user { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; align-self: flex-end; max-width: 85%; border-bottom-right-radius: 4px; }
+  .msg.bot { background: var(--panel-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg .meta { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg .meta button { padding: 2px 8px; font-size: 12px; border-radius: 8px; }
+  .answer p { margin: 0 0 8px; } .answer ul { margin: 0 0 8px; padding-left: 20px; } .answer h4 { margin: 10px 0 4px; font-size: 14px; }
+  .typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin-right: 3px; animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  .composer { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+  .composer textarea { border: 0; background: transparent; padding: 8px; min-height: 44px; max-height: 160px; }
+  .composer textarea:focus { outline: none; }
+  .cite { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 700; cursor: pointer; margin: 0 1px; }
+  .ev-panel { position: sticky; top: 130px; max-height: calc(100vh - 160px); overflow-y: auto; }
+  .ev { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel); transition: box-shadow .2s; }
+  .ev.flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .ev h4 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ev pre { background: var(--code); border-radius: 8px; padding: 9px; font-size: 12px; max-height: 200px; overflow: auto; white-space: pre-wrap; margin: 6px 0 0; }
+  .type { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px; color: #fff; background: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .t-code { --c: var(--t-code); } .t-doc { --c: var(--t-doc); } .t-commit { --c: var(--t-commit); } .t-pr { --c: var(--t-pr); } .t-issue { --c: var(--t-issue); }
+  .ev[class*="t-"] { border-left-color: var(--c); } .type[class*="t-"] { background: var(--c); }
+  .empty { text-align: center; padding: 28px 10px; color: var(--muted); }
+
+  /* ---------- cards, tables, charts */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .card .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .card .value { font-size: 26px; font-weight: 700; margin-top: 4px; letter-spacing: -.01em; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  .bar { height: 8px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 4px; min-width: 2px; }
+  .activity { display: flex; align-items: flex-end; gap: 3px; height: 70px; margin-top: 10px; }
+  .activity div { flex: 1; min-width: 4px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); border-radius: 3px 3px 0 0; opacity: .85; }
+  .activity div.zero { background: var(--line); height: 3px !important; }
+  .timeline { position: relative; margin-top: 8px; }
+  .timeline::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .tl { position: relative; padding: 0 0 18px 30px; }
+  .tl::before { content: ""; position: absolute; left: 1px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); }
+  .tl.merge::before { border-color: var(--t-pr); }
+  .tl .msgline { font-weight: 600; }
+  .tl .files { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tl .files code { font-size: 11px; }
+
+  /* ---------- modal & toast */
+  .overlay { position: fixed; inset: 0; background: rgba(8,10,18,.55); display: grid; place-items: center; z-index: 20; padding: 16px; }
+  .modal { background: var(--panel); border-radius: 18px; padding: 24px; width: min(520px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .modal h3 { margin: 0 0 4px; font-size: 19px; }
+  .modal form { display: grid; gap: 12px; margin-top: 16px; }
+  .modal label { font-size: 13px; font-weight: 600; display: grid; gap: 6px; }
+  .note { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; box-shadow: var(--shadow); }
+  .login { max-width: 400px; margin: 10vh auto; }
+  .login form { display: grid; gap: 10px; }
+
+  @media (max-width: 980px) { .chat-layout { grid-template-columns: 1fr; } .ev-panel { position: static; max-height: none; } }
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; } aside { display: none; }
+    #mobileRepo { display: flex; gap: 8px; margin-top: 10px; }
+    .topbar { padding: 12px 16px 0; } .content { padding: 16px; }
+    .messages { max-height: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Repository History Assistant</h1>
-  <span class="repo" id="repoName"></span>
-  <nav id="tabs">
-    <button data-tab="chat" class="active">Ask</button>
-    <button data-tab="commits">Commits</button>
-    <button data-tab="kb">Knowledge base</button>
-    <button data-tab="latency">Latency</button>
-    <button data-tab="eval">Evaluation</button>
-    <button id="logoutBtn" class="hidden">Log out</button>
-  </nav>
-</header>
-
 <section id="loginView" class="login panel hidden">
-  <h2 style="margin-top:0">Sign in</h2>
+  <div class="row" style="margin-bottom:10px"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2 15.7 11M8.3 16.8l7.4-3.8"/></svg></div><h2 style="margin:0">Sign in</h2></div>
   <form id="loginForm">
     <input id="username" placeholder="Username" autocomplete="username" required>
     <input id="password" type="password" placeholder="Password (min 8 characters)" autocomplete="current-password" required>
@@ -87,249 +162,409 @@
   </form>
 </section>
 
-<main id="appView">
-  <!-- ASK -->
-  <section data-view="chat">
-    <div class="chat-layout">
-      <div class="panel">
-        <div id="messages" class="messages">
-          <div class="muted small">Ask about the code or its history. Every answer cites evidence such as <span class="cite">E1</span>; click a citation to see its source.</div>
-          <div class="row suggestions" id="suggestions"></div>
+<div class="shell hidden" id="appView">
+  <aside>
+    <div class="brand">
+      <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2 15.7 11M8.3 16.8l7.4-3.8"/></svg></div>
+      <div><h1>Repository History Assistant</h1><span>Code + history, with evidence</span></div>
+    </div>
+    <div class="side-title">Repositories<span class="spacer"></span><span id="repoCount"></span></div>
+    <div id="repoList"></div>
+    <div class="side-foot">
+      <button class="primary add-btn" id="addRepoBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add repository</button>
+      <button class="ghost add-btn hidden" id="logoutBtn" style="margin-top:8px">Log out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="repo-head">
+        <h2 id="repoTitle">…</h2>
+        <span class="chip" id="repoBranch"></span>
+        <span class="chip" id="repoStatus"></span>
+        <span class="spacer"></span>
+        <a id="repoLink" class="small" target="_blank" rel="noopener">Open on GitHub ↗</a>
+      </div>
+      <div id="mobileRepo"><select id="repoSelect"></select><button class="ghost" id="addRepoBtnMobile" aria-label="Add repository">＋</button></div>
+      <nav id="tabs">
+        <button data-tab="chat" class="active">Ask</button>
+        <button data-tab="commits">History</button>
+        <button data-tab="kb">Knowledge base</button>
+        <button data-tab="latency">Latency</button>
+        <button data-tab="eval">Evaluation</button>
+      </nav>
+    </div>
+
+    <div class="content">
+      <!-- ASK -->
+      <section data-view="chat">
+        <div class="chat-layout">
+          <div class="panel chat">
+            <div id="messages" class="messages"></div>
+            <form id="askForm" class="composer">
+              <textarea id="question" rows="1" placeholder="Ask why something changed, what caused a bug, or how the code works…" required></textarea>
+              <button class="primary" id="askBtn" type="submit">Ask</button>
+            </form>
+            <label class="tiny muted row" style="margin-top:8px"><input type="checkbox" id="useCache" checked style="width:auto"> use answer cache</label>
+          </div>
+          <div class="panel ev-panel">
+            <div class="row"><strong>Evidence</strong><span class="spacer"></span><span class="chip" id="evCount">0 sources</span></div>
+            <div id="evidence" style="margin-top:12px"><div class="empty small">Sources for the latest answer appear here: code with line ranges, commits, pull requests and issues.</div></div>
+          </div>
         </div>
-        <form id="askForm" class="row" style="margin-top:12px; align-items:flex-end">
-          <textarea id="question" rows="2" placeholder="e.g. Why was the email sending function changed?" required></textarea>
-          <button class="primary" id="askBtn" type="submit">Ask</button>
-        </form>
-        <label class="small muted row" style="margin-top:6px"><input type="checkbox" id="useCache" checked style="width:auto"> use cache</label>
-      </div>
-      <div class="panel">
-        <div class="row" style="justify-content:space-between"><strong>Evidence</strong><span class="badge" id="evCount">0 sources</span></div>
-        <div id="evidence" style="margin-top:10px" class="small muted">Evidence for the latest answer appears here.</div>
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <!-- COMMITS -->
-  <section data-view="commits" class="hidden">
-    <div class="panel">
-      <div class="row" style="justify-content:space-between"><strong>Commit timeline (indexed)</strong>
-        <div class="row" style="width:auto"><input id="fileFilter" placeholder="filter by file path" style="width:240px"><button class="ghost" id="loadCommits">Load</button></div></div>
-      <table style="margin-top:10px"><thead><tr><th>Commit</th><th>Message</th><th>Author</th><th>Date</th><th>Files</th></tr></thead><tbody id="commitRows"></tbody></table>
-    </div>
-  </section>
+      <!-- HISTORY -->
+      <section data-view="commits" class="hidden">
+        <div class="cards">
+          <div class="card"><div class="label">Commits indexed</div><div class="value" id="cCount">–</div></div>
+          <div class="card"><div class="label">Authors</div><div class="value" id="cAuthors">–</div></div>
+          <div class="card"><div class="label">Latest commit</div><div class="value" id="cLatest" style="font-size:18px">–</div></div>
+        </div>
+        <div class="panel" style="margin-bottom:16px"><strong>Commit activity</strong><span class="muted small" id="activityRange"></span><div class="activity" id="activity"></div></div>
+        <div class="panel">
+          <div class="row"><strong>Timeline</strong><span class="spacer"></span><input id="fileFilter" placeholder="filter by file path, e.g. backend/main.py" style="max-width:300px"><button class="ghost" id="loadCommits">Filter</button></div>
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </section>
 
-  <!-- KNOWLEDGE BASE -->
-  <section data-view="kb" class="hidden">
-    <div class="grid2">
-      <div class="panel"><div class="muted small">Last indexed commit</div><div class="stat" id="kbSha">–</div><div class="small muted" id="kbWhen"></div></div>
-      <div class="panel"><div class="muted small">Chunks in knowledge base</div><div class="stat" id="kbChunks">–</div><div class="small muted" id="kbCache"></div></div>
-      <div class="panel"><div class="muted small">Update</div>
-        <div class="row" style="margin-top:8px"><button class="primary" data-reindex="incremental">Incremental update</button><button class="ghost" data-reindex="full">Full rebuild</button></div>
-        <div class="small muted" style="margin-top:6px">Normally automatic: GitHub webhook / kb-update Action on every push, PR and issue.</div></div>
-    </div>
-    <div class="panel" style="margin-top:16px">
-      <strong>Indexing jobs</strong>
-      <table style="margin-top:8px"><thead><tr><th>#</th><th>Kind</th><th>Trigger</th><th>Status</th><th>Result</th><th>Created</th></tr></thead><tbody id="jobRows"></tbody></table>
-    </div>
-  </section>
+      <!-- KNOWLEDGE BASE -->
+      <section data-view="kb" class="hidden">
+        <div class="cards">
+          <div class="card"><div class="label">Last indexed commit</div><div class="value" id="kbSha">–</div><div class="tiny muted" id="kbWhen"></div></div>
+          <div class="card"><div class="label">Chunks</div><div class="value" id="kbChunks">–</div><div class="tiny muted" id="kbCache"></div></div>
+          <div class="card"><div class="label">Update</div>
+            <div class="row" style="margin-top:10px"><button class="primary" data-reindex="incremental">Incremental</button><button class="ghost" data-reindex="full">Full rebuild</button></div>
+            <div class="tiny muted" style="margin-top:8px">Normally automatic: a GitHub webhook or the kb-update Action on every push, PR and issue.</div></div>
+        </div>
+        <div class="panel">
+          <strong>Indexing jobs</strong>
+          <div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>#</th><th>Kind</th><th>Trigger</th><th>Status</th><th>Result</th><th>Created (UTC)</th></tr></thead><tbody id="jobRows"></tbody></table></div>
+        </div>
+        <div class="panel hidden" id="dangerZone" style="margin-top:16px">
+          <div class="row"><div><strong>Remove repository</strong><div class="small muted">Deletes this repository's knowledge base from this server. GitHub is not changed.</div></div><span class="spacer"></span><button class="danger" id="removeRepo">Remove</button></div>
+        </div>
+      </section>
 
-  <!-- LATENCY -->
-  <section data-view="latency" class="hidden">
-    <div class="panel">
-      <div class="row" style="justify-content:space-between"><strong>Latency by stage (milliseconds, measured on this server)</strong>
-        <select id="latGroup" style="width:auto"></select></div>
-      <p class="small muted" id="latSamples"></p>
-      <table><thead><tr><th>Stage</th><th class="num">n</th><th class="num">P50</th><th class="num">P95</th><th class="num">P99</th><th style="width:35%">P50</th></tr></thead><tbody id="latRows"></tbody></table>
-      <p class="small muted">v1 baseline for comparison: average end-to-end RAG answer 37,110 ms (Llama 3.2 1B, local VM, 20 questions). P99 is shown only with ≥ 100 samples.</p>
-    </div>
-  </section>
+      <!-- LATENCY -->
+      <section data-view="latency" class="hidden">
+        <div class="panel">
+          <div class="row"><strong>Latency by stage (milliseconds, measured on this server)</strong><span class="spacer"></span><select id="latGroup" style="width:auto"></select></div>
+          <p class="small muted" id="latSamples"></p>
+          <div class="table-wrap"><table><thead><tr><th>Stage</th><th class="num">n</th><th class="num">P50</th><th class="num">P95</th><th class="num">P99</th><th style="width:35%">P50</th></tr></thead><tbody id="latRows"></tbody></table></div>
+          <p class="small muted">v1 baseline for comparison: average end-to-end RAG answer 37,110 ms (Llama 3.2 1B, local VM, 20 questions). P99 is shown only with ≥ 100 samples. All repositories are included.</p>
+        </div>
+      </section>
 
-  <!-- EVALUATION -->
-  <section data-view="eval" class="hidden">
-    <div class="panel"><strong>Evaluation results</strong><div id="evalBody" class="small" style="margin-top:10px">Loading…</div></div>
-  </section>
-</main>
+      <!-- EVALUATION -->
+      <section data-view="eval" class="hidden">
+        <div class="panel"><strong>Evaluation results</strong><div id="evalBody" class="small" style="margin-top:10px">Loading…</div></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="modal">
+    <h3 id="addTitle">Add a repository</h3>
+    <div class="small muted">Any GitHub repository: its code, commits, pull requests and issues are indexed so you can ask about them.</div>
+    <form id="addForm">
+      <label>Repository<input id="addRepo" placeholder="owner/name or https://github.com/owner/name" required autocomplete="off"></label>
+      <label>Branch <span class="muted" style="font-weight:400">(optional — default branch if empty)</span><input id="addBranch" placeholder="main" autocomplete="off"></label>
+      <div class="note">🔒 <b>Private repositories</b> are read with the <code>GITHUB_TOKEN</code> in the server's <code>.env</code> file (read access is enough). Tokens are never typed here or stored by the app.<br>⏱ Indexing runs in the background. Small repositories take a minute or two; large ones longer.</div>
+      <div id="addError" class="error"></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="addCancel">Cancel</button><button class="primary" id="addSubmit" type="submit">Add and index</button></div>
+    </form>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const state = { access: sessionStorage.getItem("rha_access"), refresh: sessionStorage.getItem("rha_refresh"), history: [], authRequired: false };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+const state = { access: sessionStorage.getItem("rha_access"), refresh: sessionStorage.getItem("rha_refresh"),
+  repos: [], current: null, chats: {}, tab: "chat", poll: null };
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 3200); }
+const repoQ = () => `repository=${encodeURIComponent(state.current)}`;
 
+// ---------------------------------------------------------------- auth
 async function api(path, options = {}, retry = true) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (state.access) headers.Authorization = `Bearer ${state.access}`;
   const res = await fetch(path, { ...options, headers });
-  if (res.status === 401 && retry && state.refresh) {
-    if (await refreshToken()) return api(path, options, false);
-  }
+  if (res.status === 401 && retry && state.refresh) { if (await refreshToken()) return api(path, options, false); }
   if (res.status === 401) { showLogin(); throw new Error("Login required"); }
   return res;
 }
-
 async function refreshToken() {
   const res = await fetch("/api/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: state.refresh }) });
-  if (!res.ok) return false;
-  saveTokens(await res.json()); return true;
+  if (!res.ok) return false; saveTokens(await res.json()); return true;
 }
-function saveTokens(t) {
-  state.access = t.access_token; state.refresh = t.refresh_token;
-  sessionStorage.setItem("rha_access", t.access_token); sessionStorage.setItem("rha_refresh", t.refresh_token);
-}
+function saveTokens(t) { state.access = t.access_token; state.refresh = t.refresh_token; sessionStorage.setItem("rha_access", t.access_token); sessionStorage.setItem("rha_refresh", t.refresh_token); }
 function showLogin() { $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); }
 function showApp() { $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); $("#logoutBtn").classList.toggle("hidden", !state.access); }
-
 $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault(); $("#loginError").textContent = "";
-  const body = JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value });
-  const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value }) });
   if (!res.ok) { $("#loginError").textContent = (await res.json()).detail || "Login failed"; return; }
-  saveTokens(await res.json()); showApp(); init();
+  saveTokens(await res.json()); init();
 });
 $("#registerBtn").addEventListener("click", async () => {
-  const body = JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value });
-  const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value }) });
   const data = await res.json().catch(() => ({}));
-  $("#loginError").textContent = res.ok ? "Account created — now sign in."
-    : (Array.isArray(data.detail) ? data.detail[0].msg : data.detail) || "Registration failed";
+  $("#loginError").textContent = res.ok ? "Account created — now sign in." : (Array.isArray(data.detail) ? data.detail[0].msg : data.detail) || "Registration failed";
 });
 $("#logoutBtn").addEventListener("click", () => { sessionStorage.clear(); state.access = state.refresh = null; showLogin(); });
 
-// ---------------------------------------------------------------- tabs
-$$("#tabs button[data-tab]").forEach(b => b.addEventListener("click", () => {
-  $$("#tabs button[data-tab]").forEach(x => x.classList.toggle("active", x === b));
-  $$("main section[data-view]").forEach(s => s.classList.toggle("hidden", s.dataset.view !== b.dataset.tab));
-  ({ commits: loadCommits, kb: loadKb, latency: loadLatency, eval: loadEval }[b.dataset.tab] || (() => {}))();
-}));
+// ---------------------------------------------------------------- repositories
+function repoStatus(r) {
+  const job = r.last_job, s = r.state;
+  if (job && (job.status === "queued" || job.status === "running")) return { cls: "busy", chip: "warn", text: "indexing…" };
+  if (job && job.status === "failed" && !s?.last_indexed_sha) return { cls: "bad", chip: "bad", text: "index failed" };
+  if (s?.last_indexed_sha) return { cls: "ok", chip: "ok", text: `${s.chunk_count} chunks` };
+  return { cls: "", chip: "", text: "not indexed" };
+}
+async function loadRepos() {
+  const data = await (await api("/api/repos")).json();
+  state.repos = data.repositories;
+  if (!state.current || !state.repos.some(r => r.repository === state.current)) {
+    const saved = store.get("rha_repo");
+    state.current = (state.repos.find(r => r.repository === saved) || state.repos[0]).repository;
+  }
+  renderRepos();
+  const busy = state.repos.some(r => repoStatus(r).cls === "busy");
+  clearTimeout(state.poll);
+  if (busy) state.poll = setTimeout(async () => { const before = currentRepo()?.last_job?.status; await loadRepos(); if (before !== currentRepo()?.last_job?.status) refreshView(); }, 3000);
+}
+const currentRepo = () => state.repos.find(r => r.repository === state.current);
+function renderRepos() {
+  $("#repoCount").textContent = state.repos.length;
+  $("#repoList").innerHTML = state.repos.map(r => {
+    const st = repoStatus(r);
+    return `<button class="repo-item ${r.repository === state.current ? "active" : ""}" data-repo="${esc(r.repository)}">
+      <span class="dot ${st.cls}"></span><span class="name">${r.private ? "🔒 " : ""}${esc(r.repository)}</span>
+      <span class="sub">${esc(r.branch)} · ${esc(st.text)}${r.primary ? " · primary" : ""}</span></button>`;
+  }).join("");
+  $("#repoSelect").innerHTML = state.repos.map(r => `<option value="${esc(r.repository)}" ${r.repository === state.current ? "selected" : ""}>${esc(r.repository)}</option>`).join("");
+  const r = currentRepo(); if (!r) return;
+  const st = repoStatus(r);
+  $("#repoTitle").textContent = r.repository;
+  $("#repoBranch").textContent = `⎇ ${r.branch}`;
+  $("#repoStatus").className = `chip ${st.chip}`; $("#repoStatus").textContent = st.text;
+  $("#repoLink").href = r.url;
+  $("#dangerZone").classList.toggle("hidden", r.primary);
+}
+function selectRepo(name) {
+  if (name === state.current) return;
+  saveChat(); state.current = name; store.set("rha_repo", name);
+  renderRepos(); restoreChat(); refreshView();
+}
+$("#repoList").addEventListener("click", e => { const b = e.target.closest("[data-repo]"); if (b) selectRepo(b.dataset.repo); });
+$("#repoSelect").addEventListener("change", e => selectRepo(e.target.value));
 
-// ---------------------------------------------------------------- answer rendering
+// add / remove
+function openAdd() { $("#addError").textContent = ""; $("#addForm").reset(); $("#addModal").classList.remove("hidden"); setTimeout(() => $("#addRepo").focus(), 30); }
+function closeAdd() { $("#addModal").classList.add("hidden"); }
+$("#addRepoBtn").addEventListener("click", openAdd); $("#addRepoBtnMobile").addEventListener("click", openAdd);
+$("#addCancel").addEventListener("click", closeAdd);
+$("#addModal").addEventListener("click", e => { if (e.target.id === "addModal") closeAdd(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeAdd(); });
+$("#addForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#addError").textContent = ""; $("#addSubmit").disabled = true; $("#addSubmit").textContent = "Checking GitHub…";
+  try {
+    const res = await api("/api/repos", { method: "POST", body: JSON.stringify({ repository: $("#addRepo").value.trim(), branch: $("#addBranch").value.trim() || null }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { $("#addError").textContent = (Array.isArray(data.detail) ? data.detail[0].msg : data.detail) || `HTTP ${res.status}`; return; }
+    closeAdd(); toast(`Added ${data.repository} — indexing started`);
+    saveChat(); state.current = data.repository; store.set("rha_repo", data.repository);
+    await loadRepos(); restoreChat(); switchTab("kb");
+  } finally { $("#addSubmit").disabled = false; $("#addSubmit").textContent = "Add and index"; }
+});
+$("#removeRepo").addEventListener("click", async () => {
+  const r = currentRepo(); if (!r || r.primary) return;
+  if (!confirm(`Remove ${r.repository} and delete its knowledge base from this server?\n\nThe GitHub repository itself is not changed. You can add it again later.`)) return;
+  const res = await api(`/api/repos/${r.repository.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE" });
+  if (!res.ok) { toast((await res.json()).detail || "Could not remove"); return; }
+  delete state.chats[r.repository]; state.current = null; toast(`Removed ${r.repository}`);
+  await loadRepos(); restoreChat(); switchTab("chat");
+});
+
+// ---------------------------------------------------------------- tabs
+function switchTab(tab) {
+  state.tab = tab;
+  $$("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  $$("section[data-view]").forEach(s => s.classList.toggle("hidden", s.dataset.view !== tab));
+  refreshView();
+}
+function refreshView() { ({ commits: loadCommits, kb: loadKb, latency: loadLatency, eval: loadEval }[state.tab] || (() => {}))(); }
+$$("#tabs button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+// ---------------------------------------------------------------- chat (per repository)
+const SUGGESTIONS = [
+  ["History", "What was the most recent change, and why was it made?"],
+  ["Debugging", "What caused the most recent bug fix?"],
+  ["Code", "How is this project structured, and where does it start?"],
+  ["Pull requests", "Which pull requests changed the most code?"],
+];
+function heroHtml() {
+  const r = currentRepo(), st = r ? repoStatus(r) : {};
+  return `<div class="hero"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2 15.7 11M8.3 16.8l7.4-3.8"/></svg></div>
+    <h3>Ask about ${esc(r?.repository || "this repository")}</h3>
+    <div class="muted small">Answers come from the code <i>and</i> its history. Every claim cites evidence such as <span class="cite">E1</span> — click it to see the source.</div>
+    ${st.cls === "busy" ? '<div class="chip warn" style="margin-top:12px">Indexing is still running — answers may be incomplete.</div>' : ""}
+    ${st.text === "not indexed" || st.cls === "bad" ? '<div class="chip bad" style="margin-top:12px">Not indexed yet — open the Knowledge base tab.</div>' : ""}
+    <div class="suggestions">${SUGGESTIONS.map(([k, q]) => `<button type="button" data-q="${esc(q)}"><b>${esc(k)}</b>${esc(q)}</button>`).join("")}</div></div>`;
+}
+function saveChat() { if (state.current) state.chats[state.current] = { html: $("#messages").innerHTML, ev: $("#evidence").innerHTML, evCount: $("#evCount").textContent, history: chatHistory() }; }
+function chatHistory() { return state.chats[state.current]?.history || []; }
+function restoreChat() {
+  const c = state.chats[state.current];
+  $("#messages").innerHTML = c?.html || heroHtml();
+  $("#evidence").innerHTML = c?.ev || '<div class="empty small">Sources for the latest answer appear here: code with line ranges, commits, pull requests and issues.</div>';
+  $("#evCount").textContent = c?.evCount || "0 sources";
+  bindFeedback();
+}
+$("#messages").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) { $("#question").value = b.dataset.q; $("#question").focus(); autoGrow(); } });
+const autoGrow = () => { const t = $("#question"); t.style.height = "auto"; t.style.height = Math.min(160, t.scrollHeight) + "px"; };
+$("#question").addEventListener("input", autoGrow);
+$("#question").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#askForm").requestSubmit(); } });
+
 function renderAnswer(text) {
-  const lines = esc(text).split(/\n/);
-  let html = "", inList = false;
+  const lines = esc(text).split(/\n/); let html = "", inList = false;
   for (const raw of lines) {
-    const line = raw.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
-      if (!inList) { html += "<ul>"; inList = true; }
-      html += `<li>${line.replace(/^\s*([-*]|\d+\.)\s+/, "")}</li>`;
-    } else {
-      if (inList) { html += "</ul>"; inList = false; }
-      if (line.trim()) html += `<p>${line}</p>`;
-    }
+    let line = raw.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    if (/^\s*#{1,4}\s+/.test(line)) { if (inList) { html += "</ul>"; inList = false; } html += `<h4>${line.replace(/^\s*#{1,4}\s+/, "")}</h4>`; continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${line.replace(/^\s*([-*]|\d+\.)\s+/, "")}</li>`; }
+    else { if (inList) { html += "</ul>"; inList = false; } if (line.trim() && !/^-{3,}$/.test(line.trim())) html += `<p>${line}</p>`; }
   }
   if (inList) html += "</ul>";
   return html.replace(/\[E(\d+)\]/g, '<span class="cite" data-ev="E$1">E$1</span>');
 }
-
+const TYPE = { code: ["code", "t-code"], doc: ["doc", "t-doc"], config: ["config", "t-doc"], commit: ["commit", "t-commit"], commit_log: ["commit log", "t-commit"], github_pull_request: ["pull request", "t-pr"], github_issue: ["issue", "t-issue"] };
 function renderEvidence(items) {
   $("#evCount").textContent = `${items.length} source${items.length === 1 ? "" : "s"}`;
-  if (!items.length) { $("#evidence").innerHTML = '<div class="muted">No evidence retrieved.</div>'; return; }
+  if (!items.length) { $("#evidence").innerHTML = '<div class="empty small">No evidence retrieved.</div>'; return; }
   $("#evidence").innerHTML = items.map(e => {
+    const [label, cls] = TYPE[e.source_type] || [e.source_type, ""];
     const where = e.file_path ? `${esc(e.file_path)}${e.start_line ? `:${e.start_line}-${e.end_line}` : ""}` : "";
-    const ref = e.commit_sha ? `commit ${esc(e.commit_sha.slice(0, 10))}` : e.number ? `#${e.number}` : "";
-    const link = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">open on GitHub ↗</a>` : "";
-    return `<div class="ev" id="ev-${e.id}"><h4><span class="cite">${e.id}</span><span class="badge">${esc(e.source_type)}</span>${esc(e.symbol || "")}</h4>
-      <div class="muted">${[where, ref, e.author, (e.date || "").slice(0, 10)].filter(Boolean).map(esc).join(" · ")}</div>
-      ${e.message ? `<div>${esc(e.message)}</div>` : ""}
-      <details><summary class="small">show text</summary><pre>${esc(e.text)}</pre></details>${link}</div>`;
+    const ref = e.commit_sha ? `<code>${esc(e.commit_sha.slice(0, 8))}</code>` : e.number ? `#${esc(e.number)}` : "";
+    const link = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener" class="small">open on GitHub ↗</a>` : "";
+    return `<div class="ev ${cls}" id="ev-${esc(e.id)}"><h4><span class="cite">${esc(e.id)}</span><span class="type ${cls}">${esc(label)}</span>${ref}${esc(e.symbol || "")}</h4>
+      <div class="tiny muted">${[where, e.author, (e.date || "").slice(0, 10)].filter(Boolean).map(esc).join(" · ")}</div>
+      ${e.message ? `<div class="small" style="margin-top:4px">${esc(e.message.split("\n")[0])}</div>` : ""}
+      <details><summary class="tiny muted" style="cursor:pointer;margin-top:4px">show text</summary><pre>${esc(e.text)}</pre></details>${link}</div>`;
   }).join("");
 }
-
 document.addEventListener("click", e => {
   const c = e.target.closest(".cite[data-ev]"); if (!c) return;
   const card = $(`#ev-${c.dataset.ev}`); if (!card) return;
-  card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1200);
+  card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1300);
 });
-
 function addMessage(role, html) {
+  $(".hero", $("#messages"))?.remove();
   const div = document.createElement("div"); div.className = `msg ${role}`; div.innerHTML = html;
   $("#messages").appendChild(div); $("#messages").scrollTop = $("#messages").scrollHeight; return div;
 }
-
-// ---------------------------------------------------------------- ask (SSE streaming)
 $("#askForm").addEventListener("submit", async e => {
   e.preventDefault();
   const question = $("#question").value.trim(); if (!question) return;
-  $("#question").value = ""; $("#askBtn").disabled = true;
+  const repo = state.current;
+  $("#question").value = ""; autoGrow(); $("#askBtn").disabled = true;
   addMessage("user", esc(question));
-  const bot = addMessage("bot", '<div class="answer muted">Retrieving evidence…</div><div class="meta"></div>');
+  const bot = addMessage("bot", '<div class="answer"><span class="typing"><span></span><span></span><span></span></span> <span class="muted small status">Retrieving evidence…</span></div><div class="meta"></div>');
   let text = "";
   try {
-    const res = await api("/api/chat/stream", { method: "POST", body: JSON.stringify({ question, history: state.history.slice(-6), use_cache: $("#useCache").checked }) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await api("/api/chat/stream", { method: "POST", body: JSON.stringify({ question, history: chatHistory().slice(-6), use_cache: $("#useCache").checked, repository: repo }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
     const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
     while (true) {
       const { value, done } = await reader.read(); if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let idx;
+      buffer += decoder.decode(value, { stream: true }); let idx;
       while ((idx = buffer.indexOf("\n\n")) >= 0) {
         const block = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
-        const data = block.split("\n").find(l => l.startsWith("data: "));
-        if (!data) continue;
+        const data = block.split("\n").find(l => l.startsWith("data: ")); if (!data) continue;
         const ev = JSON.parse(data.slice(6));
-        if (ev.type === "status") $(".answer", bot).textContent = ev.stage === "generating" ? "Generating answer…" : `Searching (${ev.intent || ""})…`;
+        if (repo !== state.current) continue; // user switched repository mid-answer
+        if (ev.type === "status") { const s = $(".status", bot); if (s) s.textContent = ev.stage === "generating" ? "Generating answer…" : `Searching ${ev.intent || ""} evidence…`; }
         else if (ev.type === "evidence") renderEvidence(ev.evidence);
-        else if (ev.type === "token") { text += ev.text; $(".answer", bot).classList.remove("muted"); $(".answer", bot).innerHTML = renderAnswer(text); }
+        else if (ev.type === "token") { text += ev.text; $(".answer", bot).innerHTML = renderAnswer(text); }
         else if (ev.type === "error") throw new Error(ev.message);
         else if (ev.type === "done") finishAnswer(bot, ev, question);
       }
     }
-  } catch (err) {
-    $(".answer", bot).innerHTML = `<span class="error">${esc(err.message)}</span>`;
-  } finally { $("#askBtn").disabled = false; }
+  } catch (err) { $(".answer", bot).innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+  finally { $("#askBtn").disabled = false; saveChat(); }
 });
-
 function finishAnswer(bot, ev, question) {
   $(".answer", bot).innerHTML = renderAnswer(ev.answer);
   renderEvidence(ev.evidence || []);
   const t = ev.timings || {}, cit = ev.citations || {};
-  const citeBadge = !ev.evidence?.length ? "" : cit.valid ? '<span class="badge ok">citations verified</span>' : `<span class="badge warn">unverified citations ${esc((cit.invalid || []).join(", "))}</span>`;
-  $(".meta", bot).innerHTML = `<span class="badge">${esc(ev.intent)}</span>${citeBadge}
-    ${ev.cache_hit ? '<span class="badge ok">cache hit</span>' : ""}
-    <span>first token ${Math.round(t.ttft_ms ?? 0)} ms · total ${Math.round(t.total_ms ?? 0)} ms</span>
-    <span>${esc(ev.model || "")}</span>
-    <button class="ghost small" data-fb="1">👍</button><button class="ghost small" data-fb="-1">👎</button>`;
-  $$("[data-fb]", bot).forEach(b => b.addEventListener("click", async () => {
-    await api("/api/feedback", { method: "POST", body: JSON.stringify({ query_id: ev.query_id, rating: Number(b.dataset.fb) }) });
-    $$("[data-fb]", bot).forEach(x => x.disabled = true);
-  }));
-  state.history.push({ role: "user", content: question }, { role: "assistant", content: ev.answer.slice(0, 600) });
+  const citeChip = !ev.evidence?.length ? "" : cit.valid ? '<span class="chip ok">✓ citations verified</span>' : `<span class="chip warn">unverified ${esc((cit.invalid || []).join(", "))}</span>`;
+  $(".meta", bot).innerHTML = `<span class="chip">${esc(ev.intent)}</span>${citeChip}${ev.cache_hit ? '<span class="chip ok">cache hit</span>' : ""}
+    <span>⚡ ${(Number(t.total_ms ?? 0) / 1000).toFixed(2)} s</span><span>${esc((ev.model || "").split("/").pop())}</span><span class="spacer"></span>
+    <button class="ghost" data-fb="1" data-qid="${esc(ev.query_id)}">👍</button><button class="ghost" data-fb="-1" data-qid="${esc(ev.query_id)}">👎</button>`;
+  bindFeedback();
+  const hist = chatHistory(); hist.push({ role: "user", content: question }, { role: "assistant", content: (ev.answer || "").slice(0, 600) });
+  state.chats[state.current] = { ...(state.chats[state.current] || {}), history: hist };
+}
+function bindFeedback() {
+  $$("[data-fb]", $("#messages")).forEach(b => b.onclick = async () => {
+    await api("/api/feedback", { method: "POST", body: JSON.stringify({ query_id: Number(b.dataset.qid), rating: Number(b.dataset.fb) }) });
+    $$("[data-fb]", b.parentElement).forEach(x => x.disabled = true); toast("Thanks for the feedback"); saveChat();
+  });
 }
 
-["Why was the email sending code changed?", "What caused the most recent bug fix?", "Which pull requests changed the classifier?", "How do I run this project?"]
-  .forEach(q => { const b = document.createElement("button"); b.className = "ghost"; b.textContent = q; b.onclick = () => { $("#question").value = q; $("#question").focus(); }; $("#suggestions").appendChild(b); });
-
-// ---------------------------------------------------------------- commits
+// ---------------------------------------------------------------- history
 async function loadCommits() {
-  const fp = $("#fileFilter").value.trim();
-  const res = await api(`/api/commits?limit=60${fp ? `&file_path=${encodeURIComponent(fp)}` : ""}`);
-  const data = await res.json();
-  const repo = data.repository;
-  $("#commitRows").innerHTML = data.commits.map(c => `<tr>
-    <td><a href="https://github.com/${esc(repo)}/commit/${esc(c.sha)}" target="_blank" rel="noopener"><code>${esc(c.short_sha)}</code></a></td>
-    <td>${esc(c.message)}</td><td>${esc(c.author)}</td><td>${esc((c.date || "").slice(0, 10))}</td>
-    <td class="small muted">${c.files.slice(0, 4).map(esc).join("<br>")}${c.files.length > 4 ? `<br>+${c.files.length - 4} more` : ""}</td></tr>`).join("")
-    || '<tr><td colspan="5" class="muted">No commits indexed yet — run an index from the Knowledge base tab.</td></tr>';
+  const fp = $("#fileFilter").value.trim(), asked = state.current;
+  const data = await (await api(`/api/commits?limit=200&${repoQ()}${fp ? `&file_path=${encodeURIComponent(fp)}` : ""}`)).json();
+  if (asked !== state.current) return; // repository switched while loading
+  const commits = data.commits, repo = data.repository;
+  $("#cCount").textContent = commits.length;
+  $("#cAuthors").textContent = new Set(commits.map(c => c.author).filter(Boolean)).size;
+  $("#cLatest").textContent = commits[0] ? `${commits[0].short_sha} · ${(commits[0].date || "").slice(0, 10)}` : "–";
+  // activity: one bar per day from the first to the last commit (max 90 days)
+  const days = commits.map(c => (c.date || "").slice(0, 10)).filter(Boolean);
+  if (days.length) {
+    const end = new Date(days[0]), start = new Date(Math.max(new Date(days[days.length - 1]), end - 89 * 864e5));
+    const counts = {}; days.forEach(d => counts[d] = (counts[d] || 0) + 1);
+    const bars = []; for (let d = new Date(start); d <= end; d = new Date(+d + 864e5)) { const k = d.toISOString().slice(0, 10); bars.push([k, counts[k] || 0]); }
+    const max = Math.max(...bars.map(b => b[1]));
+    $("#activity").innerHTML = bars.map(([k, n]) => `<div class="${n ? "" : "zero"}" style="height:${(100 * n / max).toFixed(0)}%" title="${k}: ${n} commit${n === 1 ? "" : "s"}"></div>`).join("");
+    $("#activityRange").textContent = ` · ${bars[0][0]} → ${bars[bars.length - 1][0]}`;
+  } else { $("#activity").innerHTML = ""; $("#activityRange").textContent = ""; }
+  $("#timeline").innerHTML = commits.map(c => `<div class="tl ${/^merge/i.test(c.message || "") ? "merge" : ""}">
+    <div class="msgline">${esc((c.message || "").split("\n")[0])}</div>
+    <div class="tiny muted"><a href="https://github.com/${esc(repo)}/commit/${esc(c.sha)}" target="_blank" rel="noopener"><code>${esc(c.short_sha)}</code></a> · ${esc(c.author)} · ${esc((c.date || "").slice(0, 16).replace("T", " "))}</div>
+    <div class="files">${c.files.slice(0, 6).map(f => `<code>${esc(f)}</code>`).join("")}${c.files.length > 6 ? `<span class="tiny muted">+${c.files.length - 6} more</span>` : ""}</div></div>`).join("")
+    || '<div class="empty">No commits indexed yet — run an index from the Knowledge base tab.</div>';
 }
 $("#loadCommits").addEventListener("click", loadCommits);
+$("#fileFilter").addEventListener("keydown", e => { if (e.key === "Enter") loadCommits(); });
 
 // ---------------------------------------------------------------- knowledge base
 async function loadKb() {
-  const data = await (await api("/api/kb/status")).json();
+  const asked = state.current;
+  const data = await (await api(`/api/kb/status?${repoQ()}`)).json();
+  if (asked !== state.current) return; // repository switched while loading
   const s = data.state || {};
-  $("#kbSha").textContent = s.last_indexed_sha ? s.last_indexed_sha.slice(0, 10) : "not indexed";
-  $("#kbWhen").textContent = s.last_indexed_at ? `${s.last_indexed_at} · branch ${data.branch}` : "";
+  $("#kbSha").textContent = s.last_indexed_sha ? s.last_indexed_sha.slice(0, 8) : "not indexed";
+  $("#kbWhen").textContent = s.last_indexed_at ? `${s.last_indexed_at.replace("T", " ").slice(0, 16)} UTC · ${data.branch}` : "";
   $("#kbChunks").textContent = s.chunk_count ?? "–";
-  $("#kbCache").textContent = `cache: ${data.cache_backend}`;
+  $("#kbCache").textContent = `answer cache: ${data.cache_backend}`;
   $("#jobRows").innerHTML = data.jobs.map(j => {
-    const cls = j.status === "succeeded" ? "ok" : j.status === "failed" ? "bad" : "warn";
-    const st = j.stats || {};
-    const summary = j.error ? esc(j.error.slice(0, 120)) : st.mode ? `${esc(st.mode)} · embedded ${st.embedded ?? 0}${st.seconds != null ? ` · ${st.seconds}s` : ""}` : "";
-    return `<tr><td>${j.id}</td><td>${esc(j.kind)}</td><td>${esc(j.trigger)}</td><td><span class="badge ${cls}">${esc(j.status)}</span></td><td class="small">${summary}</td><td class="small muted">${esc(j.created_at)}</td></tr>`;
+    const cls = j.status === "succeeded" ? "ok" : j.status === "failed" ? "bad" : "warn", st = j.stats || {};
+    const summary = j.error ? esc(j.error.slice(0, 160)) : st.mode ? `${esc(st.mode)} · embedded ${st.embedded ?? 0}${st.seconds != null ? ` · ${st.seconds}s` : ""}` : "";
+    return `<tr><td>${j.id}</td><td>${esc(j.kind)}</td><td>${esc(j.trigger)}</td><td><span class="chip ${cls}">${esc(j.status)}</span></td><td class="small">${summary}</td><td class="tiny muted">${esc((j.created_at || "").replace("T", " ").slice(0, 19))}</td></tr>`;
   }).join("") || '<tr><td colspan="6" class="muted">No jobs yet.</td></tr>';
 }
 $$("[data-reindex]").forEach(b => b.addEventListener("click", async () => {
-  b.disabled = true; await api(`/api/kb/reindex?mode=${b.dataset.reindex}`, { method: "POST" }); setTimeout(() => { b.disabled = false; loadKb(); }, 800);
+  b.disabled = true; await api(`/api/kb/reindex?mode=${b.dataset.reindex}&${repoQ()}`, { method: "POST" });
+  toast(`${b.dataset.reindex === "full" ? "Full rebuild" : "Incremental update"} started`);
+  setTimeout(async () => { b.disabled = false; await loadRepos(); loadKb(); }, 800);
 }));
 
 // ---------------------------------------------------------------- latency
@@ -343,39 +578,32 @@ async function loadLatency() {
 function renderLatency() {
   const g = latencyData.groups[$("#latGroup").value] || {};
   $("#latSamples").textContent = `${latencyData.samples} recorded questions.`;
-  const max = Math.max(1, ...Object.values(g).map(s => s.p50 || 0));
-  const fmt = v => v == null ? "–" : Math.round(v).toLocaleString();
+  const max = Math.max(1, ...Object.values(g).map(s => s.p50 || 0)), fmt = v => v == null ? "–" : Math.round(v).toLocaleString();
   $("#latRows").innerHTML = Object.entries(g).filter(([, s]) => s.count).map(([stage, s]) => `<tr><td>${esc(stage.replace(/_ms$/, ""))}</td>
     <td class="num">${s.count}</td><td class="num">${fmt(s.p50)}</td><td class="num">${fmt(s.p95)}</td><td class="num">${fmt(s.p99)}</td>
-    <td><div class="bar" style="width:${(100 * (s.p50 || 0) / max).toFixed(1)}%"></div></td></tr>`).join("")
-    || '<tr><td colspan="6" class="muted">No measurements yet — ask some questions first.</td></tr>';
+    <td><div class="bar" style="width:${(100 * (s.p50 || 0) / max).toFixed(1)}%"></div></td></tr>`).join("") || '<tr><td colspan="6" class="muted">No measurements yet — ask some questions first.</td></tr>';
 }
 
 // ---------------------------------------------------------------- evaluation
 async function loadEval() {
   const d = await (await api("/api/evaluation")).json();
-  const rows = [];
   const b = d.baseline || {}, r = d.rag || {};
   const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] != null) return o[k]; return null; };
-  rows.push(["v1 no-RAG baseline (Llama 3.2 1B)", pick(b, "success_rate_percent", "success_rate"), pick(b, "average_latency_seconds")]);
-  rows.push(["v1 RAG (semantic, top-5)", pick(r, "success_rate_percent", "success_rate"), pick(r, "average_latency_seconds")]);
-  let html = `<table><thead><tr><th>Configuration</th><th class="num">Success %</th><th class="num">Avg latency (s)</th></tr></thead><tbody>
-    ${rows.map(x => `<tr><td>${esc(x[0])}</td><td class="num">${x[1] ?? "–"}</td><td class="num">${x[2] ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+  const rows = [["v1 no-RAG baseline (Llama 3.2 1B)", pick(b, "success_rate_percent", "success_rate"), pick(b, "average_latency_seconds")],
+                ["v1 RAG (semantic, top-5)", pick(r, "success_rate_percent", "success_rate"), pick(r, "average_latency_seconds")]];
+  let html = `<div class="table-wrap"><table><thead><tr><th>Configuration</th><th class="num">Success %</th><th class="num">Avg latency (s)</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td>${esc(x[0])}</td><td class="num">${x[1] ?? "–"}</td><td class="num">${x[2] ?? "–"}</td></tr>`).join("")}</tbody></table></div>`;
   const lat = d.v2?.latency;
   if (lat?.configs) {
-    html += `<h4>v2 latency benchmark (${esc(lat.created_at || "")})</h4><table><thead><tr><th>Config</th><th class="num">n</th><th class="num">P50 ms</th><th class="num">P95 ms</th><th class="num">TTFT P50 ms</th></tr></thead><tbody>
-      ${Object.entries(lat.configs).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.total_ms?.count ?? "–"}</td><td class="num">${v.total_ms?.p50 ?? "–"}</td><td class="num">${v.total_ms?.p95 ?? "–"}</td><td class="num">${v.ttft_ms?.p50 ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+    html += `<h4>v2 latency benchmark (${esc(lat.created_at || "")})</h4><div class="table-wrap"><table><thead><tr><th>Config</th><th class="num">n</th><th class="num">P50 ms</th><th class="num">P95 ms</th><th class="num">TTFT P50 ms</th></tr></thead><tbody>
+      ${Object.entries(lat.configs).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.total_ms?.count ?? "–"}</td><td class="num">${v.total_ms?.p50 ?? "–"}</td><td class="num">${v.total_ms?.p95 ?? "–"}</td><td class="num">${v.ttft_ms?.p50 ?? "–"}</td></tr>`).join("")}</tbody></table></div>`;
   } else html += '<p class="muted">No v2 benchmark file yet. Run <code>python -m evaluation.latency_benchmark</code>.</p>';
   $("#evalBody").innerHTML = html;
 }
 
 // ---------------------------------------------------------------- init
 async function init() {
-  try {
-    const kb = await (await api("/api/kb/status")).json();
-    $("#repoName").textContent = `${kb.repository} · ${kb.branch}`;
-    showApp();
-  } catch { /* showLogin already called */ }
+  try { await loadRepos(); showApp(); restoreChat(); } catch { /* showLogin already called */ }
 }
 (async () => {
   const me = await fetch("/api/auth/me", { headers: state.access ? { Authorization: `Bearer ${state.access}` } : {} });

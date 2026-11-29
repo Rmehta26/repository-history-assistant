@@ -65,6 +65,14 @@ CREATE TABLE IF NOT EXISTS query_logs (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS repositories (
+    full_name TEXT PRIMARY KEY,
+    branch TEXT NOT NULL,
+    collection TEXT NOT NULL,
+    private INTEGER NOT NULL DEFAULT 0,
+    added_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     query_log_id INTEGER,
@@ -144,6 +152,24 @@ class Database:
                 (repository, branch, sha, utcnow(), chunk_count),
             )
 
+    # ------------------------------------------- added repositories (multi-repo)
+    def add_repository(self, full_name: str, branch: str, collection: str, private: bool) -> None:
+        with self.cursor() as cur:
+            cur.execute(
+                "INSERT INTO repositories (full_name, branch, collection, private, added_at) VALUES (?, ?, ?, ?, ?)",
+                (full_name, branch, collection, int(private), utcnow()),
+            )
+
+    def list_repositories(self) -> list[dict[str, Any]]:
+        with self.cursor() as cur:
+            rows = cur.execute("SELECT * FROM repositories ORDER BY added_at, full_name").fetchall()
+        return [{**dict(row), "private": bool(row["private"])} for row in rows]
+
+    def delete_repository(self, full_name: str) -> None:
+        with self.cursor() as cur:
+            cur.execute("DELETE FROM repositories WHERE full_name = ?", (full_name,))
+            cur.execute("DELETE FROM repo_state WHERE repository = ?", (full_name,))
+
     # ------------------------------------------------------ webhook dedup
     def register_delivery(self, delivery_id: str, event: str) -> bool:
         """Return True if this delivery is new, False if it was seen before."""
@@ -193,7 +219,16 @@ class Database:
                     (status, now, json.dumps(stats or {}), error, job_id),
                 )
 
-    def list_jobs(self, limit: int = 20) -> list[dict[str, Any]]:
+    def list_jobs(self, limit: int = 20, repository: str | None = None, primary: str | None = None) -> list[dict[str, Any]]:
+        """Newest jobs first. With `repository`, only that repository's jobs
+        (jobs without a repository in their detail belong to `primary`)."""
+        jobs = self._jobs(limit if repository is None else max(limit * 10, 200))
+        if repository is not None:
+            key = repository.lower()
+            jobs = [j for j in jobs if str(j["detail"].get("repository") or primary or "").lower() == key]
+        return jobs[:limit]
+
+    def _jobs(self, limit: int) -> list[dict[str, Any]]:
         with self.cursor() as cur:
             rows = cur.execute(
                 "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)

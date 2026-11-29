@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from backend.auth import current_user
 from backend.config import Settings, get_settings
 from backend.jobs import run_job
+from backend.repositories import get_target
 from database.db import get_db
 from rag.cache import get_cache
 from rag.timing import summarize
@@ -17,16 +18,29 @@ from rag.timing import summarize
 router = APIRouter(prefix="/api", tags=["knowledge base"])
 
 
+REPOSITORY = Query(None, max_length=200, description="owner/name; default: the primary repository")
+
+
 @router.get("/kb/status")
-def kb_status(settings: Settings = Depends(get_settings), _user: str | None = Depends(current_user)):
+def kb_status(
+    repository: str | None = REPOSITORY,
+    settings: Settings = Depends(get_settings),
+    _user: str | None = Depends(current_user),
+):
     db = get_db()
-    state = db.get_repo_state(settings.repository_full_name)
+    target = get_target(repository, settings)
+    jobs = (
+        db.list_jobs(15)  # unchanged view for the primary repository: every job
+        if repository is None
+        else db.list_jobs(15, repository=target.full_name, primary=settings.repository_full_name)
+    )
     return {
-        "repository": settings.repository_full_name,
-        "branch": settings.github_branch,
-        "state": state,
+        "repository": target.full_name,
+        "branch": target.branch,
+        "primary": target.primary,
+        "state": db.get_repo_state(target.full_name),
         "cache_backend": get_cache().backend_name,
-        "jobs": db.list_jobs(15),
+        "jobs": jobs,
     }
 
 
@@ -34,26 +48,31 @@ def kb_status(settings: Settings = Depends(get_settings), _user: str | None = De
 def kb_reindex(
     background: BackgroundTasks,
     mode: str = Query("incremental", pattern="^(incremental|full)$"),
+    repository: str | None = REPOSITORY,
     _user: str | None = Depends(current_user),
 ):
-    job_id = get_db().create_job(mode, "manual")
-    background.add_task(run_job, job_id, mode)
-    return {"status": "queued", "job_id": job_id, "kind": mode}
+    target = get_target(repository)
+    params = {} if target.primary else {"repository": target.full_name}
+    job_id = get_db().create_job(mode, "manual", params)
+    background.add_task(run_job, job_id, mode, params)
+    return {"status": "queued", "job_id": job_id, "kind": mode, "repository": target.full_name}
 
 
 @router.get("/commits")
 def commits(
     limit: int = Query(30, ge=1, le=200),
     file_path: str | None = None,
+    repository: str | None = REPOSITORY,
     _user: str | None = Depends(current_user),
 ):
-    """Commit timeline of the indexed repository, from the knowledge base."""
+    """Commit timeline of an indexed repository, from its knowledge base."""
     from rag.store import get_collection
 
+    target = get_target(repository)
     where: dict[str, Any] = {"source_type": "commit"}
     if file_path:
         where = {"$and": [{"source_type": "commit"}, {"file_path": file_path}]}
-    records = get_collection().get(where=where, include=["metadatas"])
+    records = get_collection(None if target.primary else target.collection).get(where=where, include=["metadatas"])
     by_sha: dict[str, dict[str, Any]] = {}
     for meta in records.get("metadatas") or []:
         sha = meta.get("commit_sha")
@@ -75,7 +94,7 @@ def commits(
     ordered = sorted(by_sha.values(), key=lambda c: c.get("date") or "", reverse=True)[:limit]
     for entry in ordered:
         entry["files"] = sorted(entry["files"])
-    return {"repository": get_settings().repository_full_name, "commits": ordered}
+    return {"repository": target.full_name, "commits": ordered}
 
 
 STAGES = (

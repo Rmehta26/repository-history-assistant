@@ -121,22 +121,25 @@ class KnowledgeIndexer:
         db: Database,
         github: Any = None,
         repo: GitRepo | None = None,
+        repository: str | None = None,
+        branch: str | None = None,
     ):
         self.settings = settings
         self.collection = collection
         self.embed_texts = embed_texts
         self.db = db
         self.github = github
-        self.repository = settings.repository_full_name
-        self.repo = repo or GitRepo(
-            settings.repo_clone_dir / f"{settings.github_owner}__{settings.github_repo}", settings.github_token
-        )
+        # defaults: the primary repository from .env; added repositories pass their own
+        self.repository = repository or settings.repository_full_name
+        self.branch = branch or settings.github_branch
+        owner, name = self.repository.split("/", 1)
+        self.repo = repo or GitRepo(settings.repo_clone_dir / f"{owner}__{name}", settings.github_token)
         self.embedded = 0  # number of chunks embedded in the last run (for tests/metrics)
 
     # --------------------------------------------------------------- clone
     def sync_clone(self) -> str:
         path = self.repo.path
-        branch = self.settings.github_branch
+        branch = self.branch
         if not (path / ".git").exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             url = f"https://github.com/{self.repository}.git"
@@ -210,7 +213,7 @@ class KnowledgeIndexer:
         return self._upsert(chunks)
 
     def _finish(self, head: str, stats: dict[str, Any]) -> dict[str, Any]:
-        self.db.set_repo_state(self.repository, self.settings.github_branch, head, self.collection.count())
+        self.db.set_repo_state(self.repository, self.branch, head, self.collection.count())
         stats.update(head=head, chunk_count=self.collection.count(), embedded=self.embedded)
         return stats
 
@@ -276,17 +279,19 @@ class KnowledgeIndexer:
             return {"mode": "github_item", "number": number, "embedded": self.embedded, "at": utcnow()}
 
 
-def default_indexer() -> KnowledgeIndexer:
+def default_indexer(repository: str | None = None) -> KnowledgeIndexer:
+    """Indexer for a registered repository (the primary one from .env by default)."""
     from backend.config import get_settings
+    from backend.repositories import get_target
     from database.db import get_db
     from ingestion.github_v2 import GitHubAPI
     from rag.embeddings import embed_texts
     from rag.store import get_collection
 
     settings = get_settings()
-    github = (
-        GitHubAPI(settings.github_owner, settings.github_repo, settings.github_token)
-        if settings.github_api_enabled
-        else None
+    target = get_target(repository)
+    github = GitHubAPI(target.owner, target.repo, settings.github_token) if settings.github_api_enabled else None
+    collection = get_collection(None if target.primary else target.collection)
+    return KnowledgeIndexer(
+        settings, collection, embed_texts, get_db(), github, repository=target.full_name, branch=target.branch
     )
-    return KnowledgeIndexer(settings, get_collection(), embed_texts, get_db(), github)

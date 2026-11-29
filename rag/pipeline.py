@@ -13,7 +13,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from backend.config import get_settings
+from backend.repositories import RepoTarget, get_target
 from database.db import get_db
 from rag.cache import get_cache, make_key
 from rag.graph import classify_question, get_graph
@@ -24,20 +24,27 @@ from rag.timing import StageTimer
 logger = logging.getLogger(__name__)
 
 
-def _index_version() -> str:
-    settings = get_settings()
-    state = get_db().get_repo_state(settings.repository_full_name)
+def _index_version(target: RepoTarget) -> str:
+    state = get_db().get_repo_state(target.full_name)
     return (state or {}).get("last_indexed_sha") or "unindexed"
 
 
-def _cache_key(question: str, history: str) -> str:
-    return make_key(
-        "answer",
-        question.strip().lower(),
-        history.strip().lower(),
-        _index_version(),
-        model_name(),
-    )
+def _cache_key(question: str, history: str, target: RepoTarget) -> str:
+    parts = [question.strip().lower(), history.strip().lower(), _index_version(target), model_name()]
+    if not target.primary:  # primary keys unchanged, so existing cached answers stay valid
+        parts.append(target.full_name.lower())
+    return make_key("answer", *parts)
+
+
+def _graph_input(question: str, history: str, target: RepoTarget) -> dict[str, Any]:
+    payload: dict[str, Any] = {"question": question, "history": history}
+    if not target.primary:
+        payload.update(repository=target.full_name, collection=target.collection)
+    return payload
+
+
+def _searcher_for(target: RepoTarget):
+    return get_searcher(None if target.primary else target.collection)
 
 
 def _finish(
@@ -45,11 +52,13 @@ def _finish(
     result: dict[str, Any],
     timer: StageTimer,
     cache_hit: bool,
+    target: RepoTarget,
 ) -> dict[str, Any]:
     timings = {**result.get("timings", {}), **timer.finish()}
     citations = result.get("citations") or {}
     payload = {
         "question": question,
+        "repository": target.full_name,
         "answer": result.get("answer", ""),
         "intent": result.get("intent"),
         "evidence": result.get("evidence", []),
@@ -77,38 +86,42 @@ def _finish(
     return payload
 
 
-async def answer_question(question: str, history: str = "", use_cache: bool = True) -> dict[str, Any]:
+async def answer_question(
+    question: str, history: str = "", use_cache: bool = True, repository: str | None = None
+) -> dict[str, Any]:
+    target = get_target(repository)
     timer = StageTimer()
     question = question.strip()
     cache = get_cache()
-    key = _cache_key(question, history)
+    key = _cache_key(question, history, target)
     if use_cache:
         with timer.stage("cache_lookup_ms"):
             cached = cache.get_json(key)
         if cached:
-            return _finish(question, cached, timer, cache_hit=True)
+            return _finish(question, cached, timer, cache_hit=True, target=target)
 
     result = await get_graph().ainvoke(
-        {"question": question, "history": history}, config={"callbacks": langfuse_callbacks()}
+        _graph_input(question, history, target), config={"callbacks": langfuse_callbacks()}
     )
     result = dict(result)
     result.pop("retrieved", None)
     result["timings"] = {
         **result.get("timings", {}),
-        "embedding_cache_hit": float(get_searcher().last_embedding_cache_hit),
+        "embedding_cache_hit": float(_searcher_for(target).last_embedding_cache_hit),
     }
     if result.get("evidence") and result.get("prompt_version") != "none":
         cache.set_json(key, result)
-    return _finish(question, result, timer, cache_hit=False)
+    return _finish(question, result, timer, cache_hit=False, target=target)
 
 
 async def astream_answer(
-    question: str, history: str = "", use_cache: bool = True
+    question: str, history: str = "", use_cache: bool = True, repository: str | None = None
 ) -> AsyncIterator[dict[str, Any]]:
+    target = get_target(repository)
     timer = StageTimer()
     question = question.strip()
     cache = get_cache()
-    key = _cache_key(question, history)
+    key = _cache_key(question, history, target)
 
     if use_cache:
         with timer.stage("cache_lookup_ms"):
@@ -118,13 +131,13 @@ async def astream_answer(
             yield {"type": "status", "stage": "cache_hit", "intent": cached.get("intent")}
             yield {"type": "evidence", "evidence": cached.get("evidence", [])}
             yield {"type": "token", "text": cached.get("answer", "")}
-            yield {"type": "done", **_finish(question, cached, timer, cache_hit=True)}
+            yield {"type": "done", **_finish(question, cached, timer, cache_hit=True, target=target)}
             return
 
     yield {"type": "status", "stage": "retrieving", "intent": classify_question(question)}
     final: dict[str, Any] = {}
     async for mode, chunk in get_graph().astream(
-        {"question": question, "history": history},
+        _graph_input(question, history, target),
         config={"callbacks": langfuse_callbacks()},
         stream_mode=["updates", "messages"],
     ):
@@ -158,8 +171,8 @@ async def astream_answer(
     final.pop("retrieved", None)
     final["timings"] = {
         **final.get("timings", {}),
-        "embedding_cache_hit": float(get_searcher().last_embedding_cache_hit),
+        "embedding_cache_hit": float(_searcher_for(target).last_embedding_cache_hit),
     }
     if final.get("evidence") and final.get("prompt_version") != "none":
         cache.set_json(key, final)
-    yield {"type": "done", **_finish(question, final, timer, cache_hit=False)}
+    yield {"type": "done", **_finish(question, final, timer, cache_hit=False, target=target)}

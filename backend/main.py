@@ -27,7 +27,8 @@ from pydantic import BaseModel
 from backend.auth import current_user, ensure_admin_user
 from backend.config import PROJECT_ROOT, get_settings
 from backend.logging_setup import RequestIdMiddleware, configure_logging
-from backend.routes import auth_routes, chat_routes, kb_routes, webhook_routes
+from backend.repositories import RepositoryError
+from backend.routes import auth_routes, chat_routes, kb_routes, repo_routes, webhook_routes
 from database.db import get_db
 from rag.cache import get_cache
 from rag.pipeline import answer_question
@@ -75,7 +76,7 @@ if _origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -83,6 +84,12 @@ app.include_router(auth_routes.router)
 app.include_router(chat_routes.router)
 app.include_router(webhook_routes.router)
 app.include_router(kb_routes.router)
+app.include_router(repo_routes.router)
+
+
+@app.exception_handler(RepositoryError)
+async def repository_error(_request, error: RepositoryError):
+    return JSONResponse(status_code=error.status, content={"detail": str(error)})
 
 
 @app.exception_handler(Exception)

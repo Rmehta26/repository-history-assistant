@@ -48,6 +48,8 @@ def merge_dicts(left: dict[str, float], right: dict[str, float]) -> dict[str, fl
 class GraphState(TypedDict, total=False):
     question: str
     history: str
+    repository: str  # owner/name; empty = the primary repository from .env
+    collection: str  # its Chroma collection; empty = the primary collection
     intent: str
     plan: list[str]
     retrieved: Annotated[list[dict[str, Any]], operator.add]
@@ -122,7 +124,10 @@ def _make_retriever_node(branch: str):
     def node(state: GraphState) -> dict[str, Any]:
         settings = get_settings()
         started = time.perf_counter()
-        retriever = RepositoryRetriever(top_k=settings.top_k, source_types=BRANCH_TYPES[branch])
+        collection = state.get("collection") or None
+        retriever = RepositoryRetriever(
+            top_k=settings.top_k, source_types=BRANCH_TYPES[branch], collection_name=collection
+        )
         documents = retriever.invoke(state["question"])
         items = []
         for document in documents:
@@ -131,7 +136,9 @@ def _make_retriever_node(branch: str):
             items.append(item)
         if branch == "history" and is_aggregate_history_question(state["question"]):
             # questions about the whole history need the commit list, not just top-k chunks
-            overview = overview_item(get_collection(), settings.repository_full_name)
+            overview = overview_item(
+                get_collection(collection), state.get("repository") or settings.repository_full_name
+            )
             if overview:
                 overview["branch"] = branch
                 items.insert(0, overview)

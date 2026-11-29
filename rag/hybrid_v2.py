@@ -138,23 +138,44 @@ class HybridSearcher:
         return results
 
 
-_searcher: HybridSearcher | None = None
+_searcher: HybridSearcher | None = None  # primary repository
+_others: dict[str, HybridSearcher] = {}  # one per added repository's collection
 
 
-def get_searcher() -> HybridSearcher:
+def _is_primary(collection_name: str | None) -> bool:
+    from backend.config import get_settings
+
+    return not collection_name or collection_name == get_settings().chroma_collection
+
+
+def get_searcher(collection_name: str | None = None) -> HybridSearcher:
+    """The searcher for a collection (primary by default); each keeps its own BM25 index."""
     global _searcher
-    if _searcher is None:
+    primary = _is_primary(collection_name)
+    if (_searcher if primary else _others.get(collection_name)) is None:
         from backend.config import get_settings
         from rag.embeddings import embed_query
         from rag.store import get_collection
 
         s = get_settings()
-        _searcher = HybridSearcher(
-            get_collection(), embed_query, s.rrf_k, s.semantic_weight, s.keyword_weight
+        searcher = HybridSearcher(
+            get_collection(None if primary else collection_name), embed_query, s.rrf_k, s.semantic_weight, s.keyword_weight
         )
-    return _searcher
+        if primary:
+            _searcher = searcher
+        else:
+            _others[collection_name] = searcher
+    return _searcher if primary else _others[collection_name]
 
 
-def set_searcher(searcher: HybridSearcher | None) -> None:
+def set_searcher(searcher: HybridSearcher | None, collection_name: str | None = None) -> None:
+    """Swap a searcher (tests). Primary by default; None for the primary clears all of them."""
     global _searcher
-    _searcher = searcher
+    if _is_primary(collection_name):
+        _searcher = searcher
+        if searcher is None:
+            _others.clear()
+    elif searcher is None:
+        _others.pop(collection_name, None)
+    else:
+        _others[collection_name] = searcher

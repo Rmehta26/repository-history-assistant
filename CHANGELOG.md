@@ -1,6 +1,38 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: multiple repositories and a redesigned dashboard
+- **Add repository** from the dashboard. You enter `owner/name` or a github.com URL, and it is:
+  - validated, and checked on GitHub (exists, readable, default branch, private flag);
+  - registered in SQLite (`repositories` table);
+  - fully indexed in a background job.
+- **Each added repository gets its own Chroma collection.** Before this, code and commit chunk ids and deletion by file path were not repository-scoped, so a shared collection would have mixed or deleted another repository's chunks.
+- **The `.env` repository stays the primary one**, with its existing collection, so it needs no re-index. Answer cache keys for it are unchanged.
+- **Per-repository behaviour:**
+  - retrieval and BM25 index;
+  - answer cache;
+  - commit-log overview;
+  - KB status, jobs, re-index and commit timeline (`?repository=`);
+  - chat (`repository` field);
+  - webhooks (routed by the payload's repository and that repository's branch).
+- Removing an added repository drops its collection. The primary repository cannot be removed.
+- **Private repositories** are read with `GITHUB_TOKEN` from `.env`. The API never accepts or stores tokens. If a repository can't be read, the error explains how to give access.
+- **Dashboard redesign** (`frontend/app.html`, no new libraries):
+  - a repository sidebar with live indexing status, which becomes a dropdown on phones;
+  - an Add-repository dialog;
+  - a separate chat per repository;
+  - evidence cards colour-coded by type;
+  - a History tab with stat cards, commit-activity chart and timeline;
+  - automatic refresh while indexing;
+  - light and dark themes.
+- **Tests:** `tests/test_multi_repo.py` (29) covers parsing and rejecting bad names, branches and URLs; collection naming; the private-repository message (no token in errors); add, list, duplicate and remove; isolation of evidence, cache and commit log between repositories; 404 for unknown repositories; per-repository KB, commits and webhooks; and the indexer's clone, branch and state. **97 passed, 1 skipped**; ruff clean.
+- **Verified live (Windows, Gemini):**
+  - added `Rmehta26/fe-internship-may-26` through the dialog; full index 50.53 s (26 files, 12 commit chunks, 64 chunks);
+  - asked it a history question: citations verified, and all 6 evidence links point to that repository;
+  - switched back to the primary repository: 9 commits shown;
+  - phone width 375 px: no horizontal scroll.
+- **Not verified:** adding a private repository, because `GITHUB_TOKEN` is empty on this PC.
+
 ### 2026-11-29: demo script and slide outline (step 10)
 - `docs/DEMO_SCRIPT.md`: a 10-minute timed script covering every rubric row in `PROFESSOR_REQUIREMENTS.md`. It has a table of the numbers you may say, each with its source file (each checked against the file), plus the limits to state.
 - `docs/SLIDES_OUTLINE.md`: 12 slides with visuals and speaker notes, using the same sourced numbers.

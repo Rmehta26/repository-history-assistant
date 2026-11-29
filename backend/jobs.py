@@ -12,24 +12,35 @@ from database.db import get_db
 logger = logging.getLogger(__name__)
 
 # Overridable factory so tests can inject a fake indexer.
-indexer_factory: Callable[[], Any] | None = None
+# Called with no arguments for the primary repository, or with the repository name.
+indexer_factory: Callable[..., Any] | None = None
 
 
-def _indexer() -> Any:
+def _indexer(repository: str | None = None) -> Any:
     if indexer_factory is not None:
-        return indexer_factory()
+        return indexer_factory(repository) if repository else indexer_factory()
     from ingestion.indexer import default_indexer
 
-    return default_indexer()
+    return default_indexer(repository)
+
+
+def _invalidate(repository: str | None) -> None:
+    from backend.repositories import find_target
+    from rag.hybrid_v2 import get_searcher
+
+    target = find_target(repository)
+    if target is not None:
+        get_searcher(None if target.primary else target.collection).invalidate()
 
 
 def run_job(job_id: int, kind: str, params: dict[str, Any] | None = None, retries: int = 2) -> None:
     db = get_db()
     params = params or {}
+    repository = params.get("repository") or None
     db.update_job(job_id, "running")
     for attempt in range(retries + 1):
         try:
-            indexer = _indexer()
+            indexer = _indexer(repository)
             if kind == "full":
                 stats = indexer.full_index()
             elif kind == "incremental":
@@ -38,9 +49,7 @@ def run_job(job_id: int, kind: str, params: dict[str, Any] | None = None, retrie
                 stats = indexer.refresh_github_item(int(params["number"]))
             else:
                 raise ValueError(f"Unknown job kind {kind}")
-            from rag.hybrid_v2 import get_searcher
-
-            get_searcher().invalidate()
+            _invalidate(repository)
             db.update_job(job_id, "succeeded", stats={**stats, "attempts": attempt + 1})
             logger.info("Job %s (%s) succeeded: %s", job_id, kind, stats)
             return

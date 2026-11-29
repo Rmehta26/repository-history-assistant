@@ -19,10 +19,11 @@ class RepositoryRetriever(BaseRetriever):
 
     top_k: int = 6
     source_types: list[str] | None = None
+    collection_name: str | None = None  # None = primary repository
     searcher: Any = None
 
     def _searcher(self) -> HybridSearcher:
-        return self.searcher or get_searcher()
+        return self.searcher or get_searcher(self.collection_name)
 
     def _get_relevant_documents(
         self, query: str, *, run_manager: CallbackManagerForRetrieverRun

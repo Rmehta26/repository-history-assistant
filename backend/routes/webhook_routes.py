@@ -16,6 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 
 from backend.config import Settings, get_settings
 from backend.jobs import run_job
+from backend.repositories import RepoTarget, find_target
 from database.db import get_db
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,11 @@ async def _read_body(request: Request) -> bytes:
     if len(body) > MAX_BODY:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Payload too large")
     return body
+
+
+def _scope(target: RepoTarget) -> dict[str, str]:
+    """Job params naming the repository; empty for the primary one (jobs default to it)."""
+    return {} if target.primary else {"repository": target.full_name}
 
 
 def _queue(
@@ -68,20 +74,24 @@ async def github_webhook(
         return {"status": "pong"}
     payload = json.loads(body or b"{}")
     repo = (payload.get("repository") or {}).get("full_name", "")
-    if repo.lower() != settings.repository_full_name.lower():
+    target = find_target(repo, settings) if repo else None
+    if target is None:
         return {"status": "ignored", "reason": f"repository {repo} is not indexed"}
+    scope = _scope(target)
 
     if event == "push":
-        if payload.get("ref") != f"refs/heads/{settings.github_branch}":
+        if payload.get("ref") != f"refs/heads/{target.branch}":
             return {"status": "ignored", "reason": "not the indexed branch"}
-        return _queue(background, delivery_id, event, "incremental", "github_push", {"after": payload.get("after")})
+        return _queue(
+            background, delivery_id, event, "incremental", "github_push", {"after": payload.get("after"), **scope}
+        )
     if event == "pull_request":
         # A merged PR also produces a push event, which re-indexes the code; here we refresh the PR text.
         number = (payload.get("pull_request") or {}).get("number")
-        return _queue(background, delivery_id, event, "github_item", "github_pull_request", {"number": number})
+        return _queue(background, delivery_id, event, "github_item", "github_pull_request", {"number": number, **scope})
     if event in ("issues", "issue_comment"):
         number = (payload.get("issue") or {}).get("number")
-        return _queue(background, delivery_id, event, "github_item", f"github_{event}", {"number": number})
+        return _queue(background, delivery_id, event, "github_item", f"github_{event}", {"number": number, **scope})
     return {"status": "ignored", "reason": f"event {event} not handled"}
 
 
@@ -94,9 +104,16 @@ async def ci_webhook(request: Request, background: BackgroundTasks, settings: Se
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Missing X-Delivery-Id")
     payload = json.loads(body or b"{}")
     repo = payload.get("repository", "")
-    if repo.lower() != settings.repository_full_name.lower():
+    target = find_target(repo, settings) if repo else None
+    if target is None:
         return {"status": "ignored", "reason": f"repository {repo} is not indexed"}
+    scope = _scope(target)
     number = payload.get("number")
     if payload.get("event") in ("issues", "issue_comment", "pull_request") and number:
-        return _queue(background, f"ci:{delivery_id}", payload["event"], "github_item", "ci", {"number": int(number)})
-    return _queue(background, f"ci:{delivery_id}", payload.get("event", "push"), "incremental", "ci", {"sha": payload.get("sha")})
+        return _queue(
+            background, f"ci:{delivery_id}", payload["event"], "github_item", "ci", {"number": int(number), **scope}
+        )
+    return _queue(
+        background, f"ci:{delivery_id}", payload.get("event", "push"), "incremental", "ci",
+        {"sha": payload.get("sha"), **scope},
+    )

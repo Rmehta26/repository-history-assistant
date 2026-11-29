@@ -19,6 +19,7 @@ v2 is an in-place upgrade of v1. The v1 endpoints, dashboard and evaluation scri
 | Containers | **Podman**: `Containerfile`, `compose.yaml` (+ dev / prod overrides), Caddy HTTPS for the live server |
 | CI/CD | GitHub Actions: CI, security scans, image build → GHCR, approval-gated deploy, KB update, Sweep-equivalent issue → draft PR, Qodo test generation and PR review |
 | Clients | New web dashboard (`/app`), the v1 dashboard (`/`), and a **Kotlin + Jetpack Compose Android app** |
+| Multi-repository | **Add repository** in the dashboard: paste `owner/name` or a GitHub URL. It is checked on GitHub, then indexed in the background into its **own** Chroma collection, so answers, cache, commit log and webhooks stay per repository. Private repositories are read with `GITHUB_TOKEN` from `.env`; tokens are never entered in the UI |
 
 ## Quick start (Windows, Podman)
 
@@ -86,7 +87,8 @@ docs/           architecture, deployment, latency, evaluation, testing, Android,
 | `POST /api/chat` / `POST /api/query` | Full answer as JSON (`/api/query` keeps the v1 response shape) |
 | `POST /api/auth/register`, `/login`, `/refresh`, `GET /api/auth/me` | Accounts and JWT |
 | `POST /api/webhooks/github`, `POST /api/webhooks/ci` | Signed repository events → incremental indexing |
-| `GET /api/kb/status`, `POST /api/kb/reindex`, `GET /api/commits` | Knowledge-base state, jobs, commit timeline |
+| `GET /api/kb/status`, `POST /api/kb/reindex`, `GET /api/commits` | Knowledge-base state, jobs, commit timeline (optional `?repository=owner/name`; default: the repository in `.env`) |
+| `GET /api/repos`, `POST /api/repos`, `DELETE /api/repos/{owner}/{name}` | List, add (checks GitHub, then starts a full index) and remove repositories. `/api/chat*` take an optional `repository` field |
 | `GET /api/metrics/latency` | P50/P95/P99 per stage from recorded questions |
 | `GET /api/health`, `GET /api/health/ready` | Liveness and readiness (database, cache, vector store) |
 
