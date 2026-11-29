@@ -128,7 +128,7 @@ At the author's request, the 20 sampled answers were rated by **Claude (an AI ju
   - **H04 (partly):** calls `bd38f8e` the most recent commit.
   - **C01 (partly):** repeats the 80/20 code comment.
   - **B04 (partly):** suggests a candidate commit without evidence.
-- **Two answers were cut off by the 400-token limit** (C10 is one). Raising `LLM_MAX_TOKENS` is a simple fix.
+- **One answer (C10) was cut off by the 400-token limit** before it stated what happens on failure. Raising `LLM_MAX_TOKENS` is a simple fix.
 
 **Limits:**
 - An AI judge is not a human study, and it may share the generator's blind spots.
