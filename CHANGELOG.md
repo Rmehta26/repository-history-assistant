@@ -1,6 +1,20 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: live deployment (Podman on Azure)
+- **Live at https://repo-history-assistant.indiasouthcentral.cloudapp.azure.com.**
+- **Server:** Azure for Students credit (no card), Standard_B2s, Ubuntu 24.04.5, region India South Central.
+- **Server hardening:** ufw allows only 22/80/443; SSH key-only with no root login; unattended upgrades; 2 GB swap; rootless Podman 4.9.3 allowed to bind 80/443.
+- **Deployment:** the code was copied with `git archive` (no secrets), and the image was built on the server with Podman. The production `.env` keeps the API keys from `.env` and sets `AUTH_REQUIRED=true`, `ALLOW_REGISTRATION=false` and a new JWT secret. The full `compose.yaml` + `compose.prod.yaml` stack runs with Caddy and Let's Encrypt HTTPS for the Azure DNS name and for `172-128-32-175.sslip.io`.
+- **Verified:**
+  - full index (122 chunks, 147.84 s);
+  - after a reboot the stack restarts by itself;
+  - internal ports are closed to the internet;
+  - anonymous API calls get 401;
+  - security headers are present.
+- Evidence: `evaluation/results/deployment_2026-11-29.json`; CHECKLIST 22; DEPLOYMENT.md §2.
+- **Not done yet:** GitHub webhook to the live URL, CI deploy (`deploy.yml`), backups.
+
 ### 2026-11-29: dashboard design restored
 - At the author's request, `frontend/app.html` was restored to the version from commit `66f0843` (repository sidebar, Add-repository dialog, History timeline). The redesign below was reverted for the page only. The API additions (`composition` in `/api/kb/status`, `summaries` in `/api/evaluation`) and their tests stay. The redesign can be brought back from commit `2d3c6ce`.
 

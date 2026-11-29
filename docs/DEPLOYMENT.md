@@ -31,7 +31,20 @@
 
 ## 2. Live server (Linux VM + Podman + HTTPS)
 
-**Status (2026-11-29): not deployed.** For the Monday deadline the author chose to demo locally. This section is the deployment plan, and nothing has been bought.
+**Status (2026-11-29): deployed.** The site is live at **https://repo-history-assistant.indiasouthcentral.cloudapp.azure.com** (also at `https://172-128-32-175.sslip.io`).
+- **Server:** Azure for Students credit, no card. Standard_B2s, Ubuntu 24.04.5, region India South Central, because Central India had no B-series capacity for the subscription.
+- **Stack:** rootless Podman 4.9.3 with `compose.yaml` + `compose.prod.yaml` (API, ChromaDB, Redis, Ollama, Caddy). The image was built on the server from commit `d8c955c`.
+- **Verified:**
+  - Let's Encrypt HTTPS on both names;
+  - full index of 122 chunks;
+  - after a reboot the stack comes back by itself (`rha.service`);
+  - internal ports are closed to the internet, and anonymous API calls get 401.
+- **Evidence:** `evaluation/results/deployment_2026-11-29.json`.
+- **What was done differently from the steps below:**
+  - The image was built on the server instead of pulled from GHCR, so no registry token is needed.
+  - The free Azure DNS label replaces a bought domain.
+  - The app runs as `azureuser` instead of a separate `deploy` user.
+- **Not done yet:** the GitHub webhook to the live URL (step 6), CI deploy (step 7) and backups (step 5).
 
 **Sizing.** 2–4 vCPU, 4–8 GB RAM, 40 GB disk, Ubuntu 24.04 LTS or Fedora. Generation uses the hosted LLM; the server runs only embeddings (`nomic-embed-text`, CPU).
 
