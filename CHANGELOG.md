@@ -1,6 +1,21 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-29: demo script and slide outline (step 10)
+- `docs/DEMO_SCRIPT.md`: a 10-minute timed script covering every rubric row in `PROFESSOR_REQUIREMENTS.md`. It has a table of the numbers you may say, each with its source file (each checked against the file), plus the limits to state.
+- `docs/SLIDES_OUTLINE.md`: 12 slides with visuals and speaker notes, using the same sourced numbers.
+
+### 2026-11-29: history as evidence, verified live (objectives 2, 4, 5, 6)
+- PRs #4–#6 merged into `Rmehta26/AI-Email-Automation-System` with merge commits, on the author's go-ahead. Issues #1–#3 closed automatically.
+- **Signed push webhook → incremental index:**
+  - job succeeded: 46 chunks embedded, 6 PR/issue chunks, chunk count 91 → 122, 26.38 s;
+  - a duplicate delivery was ignored;
+  - a bad signature got 401.
+- **5 live questions (Gemini), all with valid citations:**
+  - each "why" or bug answer cites the fix commit, the PR and the issue;
+  - "how many commits" answers 9 from the commit-log evidence, which matches GitHub.
+- Evidence: `evaluation/results/history_demo_20261129T020853Z.json`. CHECKLIST 11b, EVALUATION_REPORT §4.
+
 ### 2026-11-29: closing gaps in the project objectives
 - **Objective 2 (whole-history questions):** new `rag/history_overview.py`.
   - For history questions about the repository as a whole ("how many commits", "most recent change", "who authored…", "which files…"), the history retriever adds one commit-log evidence item. It holds the short SHA, date, author, subject and files of each commit, newest first.

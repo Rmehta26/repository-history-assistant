@@ -91,8 +91,25 @@ The questions were drafted from the indexed repository (`Rmehta26/AI-Email-Autom
 - **Bug questions are often refused.** The bug prompt forbids claiming a cause without proof, so for code defects the model frequently declines to give a verdict. 9 bug questions were "insufficient" in all 3 runs.
 - **The "insufficient" rate overstates failures.** It is a substring check, so an answer that gives the right facts but also says part of the evidence is insufficient still counts (keyword coverage for bug answers is 62.5%).
 
+### After the history fixes: live demo on real merged changes (2026-11-29)
+Two changes were made in response to the findings above:
+1. **New `rag/history_overview.py`:** questions about the whole history now receive a commit-log evidence item.
+2. **Real history in the target repository:** three real defects were reported as issues #1–#3 and fixed in PRs #4–#6, which are now merged.
+
+A signed push webhook then indexed the merge incrementally: 46 chunks embedded, including 6 PR/issue chunks, in 26.38 s. Five history and bug questions were asked once each with Gemini. File: `evaluation/results/history_demo_20261129T020853Z.json`.
+
+| Question | Citations valid | Cited evidence | Answered? |
+|---|---|---|---|
+| Why was `update_email_status` changed? | yes | commit `78ece83`, issue #1, PR #4 | yes: the cause and the fix |
+| What caused the status to be wiped on a reply-only PATCH? | yes | `78ece83`, issue #1, PR #4, `main.py` code | yes: the mechanism. It says the commit that *introduced* the bug isn't in the evidence (it came with the initial import) |
+| Why does the processor wait `API_TIMEOUT_SECONDS`? | yes | commit `b80c0bf`, PR #5, issue #2 | yes |
+| Which issue reported the wrong split comment, and how was it fixed? | yes | issue #3, commit `051857b`, PR #6 | yes |
+| How many commits, and what was the most recent change? | yes | commit log, PR #6, issue #3 | yes: **9** (matches GitHub), latest `445c1ae` |
+
+This is **one run of 5 questions**, a demonstration and not a re-run of the 60-question evaluation. The History and Bug percentages above were measured **before** these changes and have not been re-measured.
+
 ### Human rating
-**Not done yet:** it needs the author to rate 20 answers (1–3 for correctness and usefulness). The answers are in the `eval_v2_*.json` files above.
+**Not done yet:** it needs the author to rate 20 answers in `evaluation/human_rating_2026-11-29.csv` (correctness 1–3, grounded Y/P/N, usefulness 1–3).
 
 ## 5. Threats to validity
 - Small question set (20), and a single target repository. A larger verified set (`questions_v2.json`, about 60 questions about the indexed repository) is the next step.
@@ -101,4 +118,4 @@ The questions were drafted from the indexed repository (`Rmehta26/AI-Email-Autom
 - Expected sources and keywords were written by the author.
 - Keyword coverage is a weak proxy for answer quality, and it rises with answer length (60 tokens for v1 and no-RAG, 400 for v2).
 - Hosted-model results depend on the provider. Gemini was used on the free tier with a 6 s gap between requests (not timed).
-- The bug questions must reflect real bugs in the target repository. The target repository has only 3 commits, so history and bug questions are limited.
+- The bug questions must reflect real bugs in the target repository. When the 60 questions were evaluated, the target repository had only 3 commits, so history and bug questions were limited. It now has 9, including 3 fix PRs.
