@@ -13,7 +13,11 @@
   - anonymous API calls get 401;
   - security headers are present.
 - Evidence: `evaluation/results/deployment_2026-11-29.json`; CHECKLIST 22; DEPLOYMENT.md §2.
-- **Not done yet:** GitHub webhook to the live URL, CI deploy (`deploy.yml`), backups.
+- **GitHub webhook to the live URL** (author's go-ahead): hook 718422254 on `AI-Email-Automation-System`, using the existing HMAC secret.
+  - GitHub delivered a ping and a push (both HTTP 202).
+  - The server queued and finished incremental job #2 (`github_push`); its delivery id matches GitHub's.
+  - Evidence: `evaluation/results/webhook_live_2026-11-29.json`.
+- **Not done yet:** CI deploy (`deploy.yml`), backups, a live delivery carrying a brand-new commit.
 
 ### 2026-11-29: dashboard design restored
 - At the author's request, `frontend/app.html` was restored to the version from commit `66f0843` (repository sidebar, Add-repository dialog, History timeline). The redesign below was reverted for the page only. The API additions (`composition` in `/api/kb/status`, `summaries` in `/api/evaluation`) and their tests stay. The redesign can be brought back from commit `2d3c6ce`.
