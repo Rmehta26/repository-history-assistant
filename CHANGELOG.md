@@ -1,7 +1,10 @@
 # Changelog
 
 ## [Unreleased]
-### 2026-11-29: dashboard visual redesign (every page)
+### 2026-11-29: dashboard design restored
+- At the author's request, `frontend/app.html` was restored to the version from commit `66f0843` (repository sidebar, Add-repository dialog, History timeline). The redesign below was reverted for the page only. The API additions (`composition` in `/api/kb/status`, `summaries` in `/api/evaluation`) and their tests stay. The redesign can be brought back from commit `2d3c6ce`.
+
+### 2026-11-29: dashboard visual redesign (every page), reverted, see above
 - **Look:** dark branded sidebar with repository avatars and live status dots, a frosted top bar, a dotted background, gradient accents, an icon set (inline SVG), and light and dark themes. No new libraries.
 - **Ask:**
   - an animated hero and suggestion cards;
