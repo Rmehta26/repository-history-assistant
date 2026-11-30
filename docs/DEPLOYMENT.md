@@ -46,6 +46,7 @@
   - The app runs as `azureuser` instead of a separate `deploy` user.
 - **Updated 2026-11-29 to commit `4400db3`** (new design and landing page). The code was copied with `git archive` to `~/rha.new`, `.env` was carried over, and the image was rebuilt (`podman build`). The folders were then swapped (the old release is kept in `~/rha.prev`, the old image `d8c955c` for rollback), `API_IMAGE` updated, and the API and Caddy recreated. Data volumes and the account were unchanged.
   - **Lesson:** Caddy is declared as depending on the API, so remove `rha_caddy_1` first and `rha_api_1` second, in separate commands. Doing both at once left the site down for about 2 minutes.
+- **Updated 2026-11-30 to commit `2ca28a0`** (bigger evidence budget for bug questions; `LLM_MAX_TOKENS=800` set in the server `.env`). The switch removed Caddy first and the API second, as separate commands: about 40 seconds of downtime, no errors. Data and the account were unchanged; old images were kept for rollback.
 - **GitHub webhook to the live URL:** done (CHECKLIST 22). **Not done yet:** CI deploy (step 7) and backups (step 5).
 
 **Sizing.** 2–4 vCPU, 4–8 GB RAM, 40 GB disk, Ubuntu 24.04 LTS or Fedora. Generation uses the hosted LLM; the server runs only embeddings (`nomic-embed-text`, CPU).

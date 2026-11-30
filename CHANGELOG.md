@@ -13,7 +13,7 @@
 - **Regression, explained:** bug source hit fell from 93.75% to 81.25%, entirely on B07/B08 (`frontend/app.py`), where the new `tests/test_database.py` outranks the UI file.
 - **Rejected after measurement:** a per-file cap (no gain), and the cap plus a 2× candidate pool (code citation validity fell to 93.94%). Both were reverted; their result files are kept. See `EVALUATION_REPORT.md`, "Improving bug questions".
 - Tests: `tests/test_bug_limits.py` (4). 105 pass.
-- **Not yet deployed** to the live server.
+- **Deployed** to the live server on 2026-11-30 (image `2ca28a0`; settings checked inside the container; about 40 s switch).
 
 ### 2026-11-29: groundedness rated by an AI judge (objective 8)
 - At the author's request, Claude rated the 20 sampled answers against the verified references and the code at `af384b8`, with a written reason for each score.

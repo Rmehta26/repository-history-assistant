@@ -139,7 +139,7 @@ This is **one run of 5 questions**, a demonstration and not a re-run of the 60-q
 
 **Caveats:**
 - The reference answers were written at `af384b8`. Some (B01, B02, H04) describe code that PRs #4–#6 later changed, so keyword coverage on those questions can understate correct, up-to-date answers.
-- The live server still runs the earlier configuration until it is redeployed.
+- **Deployed to the live server on 2026-11-30** (image `2ca28a0`; `bug_top_k` 10, `bug_max_context_chars` 16000 and `llm_max_tokens` 800 checked inside the running container).
 
 ### Productivity pilot (objective 7), 2026-11-30
 The author did 6 tasks from the verified set: 3 with the assistant (live site, Gemini) and 3 with github.com only. Each task was timed with a stopwatch and self-marked against the reference answers. Raw data: `evaluation/results/productivity_pilot_2026-11-30.json`; protocol: `evaluation/productivity_pilot.md`.
