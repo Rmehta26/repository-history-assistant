@@ -141,6 +141,22 @@ This is **one run of 5 questions**, a demonstration and not a re-run of the 60-q
 - The reference answers were written at `af384b8`. Some (B01, B02, H04) describe code that PRs #4–#6 later changed, so keyword coverage on those questions can understate correct, up-to-date answers.
 - The live server still runs the earlier configuration until it is redeployed.
 
+### Productivity pilot (objective 7), 2026-11-30
+The author did 6 tasks from the verified set: 3 with the assistant (live site, Gemini) and 3 with github.com only. Each task was timed with a stopwatch and self-marked against the reference answers. Raw data: `evaluation/results/productivity_pilot_2026-11-30.json`; protocol: `evaluation/productivity_pilot.md`.
+
+| Method | Tasks | Minutes per task | Mean | Correct |
+|---|---|---|---:|---:|
+| Assistant | C06, C23, B02 | 2, 1, 1 | **1.33 min** | 2 of 3 |
+| GitHub only | C18, C12, H04 | 2.5, 3, 2 | **2.50 min** | 2 of 3 |
+
+**Preliminary finding:** tasks done with the assistant took about **47% less time**, with the same number of correct answers.
+
+**Misses:**
+- **C06 (assistant):** an irrelevant answer.
+- **C12 (manual):** the answer did not address the question.
+
+**Limits:** one participant who built the repository and the questions; six tasks; different tasks per method; self-timed and self-marked. This is a pilot, not a controlled study, and it does not show that the tool is definitively better. A study with classmates on an unfamiliar repository is the next step.
+
 ### Groundedness: AI-judge rating (not human)
 At the author's request, the 20 sampled answers were rated by **Claude (an AI judge), not by a human**. This is reported separately from the human rating.
 - **Sample:** 10 code, 4 history and 6 bug answers, from `eval_v2_20261128T212400Z.json` (Gemini, before issues #1–#3 and PRs #4–#6).

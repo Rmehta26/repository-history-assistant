@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-30: productivity pilot (objective 7)
+- The author ran the 6-task timed pilot: 3 tasks with the assistant and 3 with GitHub only.
+- **Result:** with the assistant, **1.33 min** per task (2 of 3 correct); manually, **2.50 min** (2 of 3 correct). About **47% less time** with the assistant.
+- **Reported as preliminary:** n = 1, self-timed. Both misses are recorded: C06 (tool, irrelevant answer) and C12 (manual, answer missed the question).
+- Raw data: `evaluation/results/productivity_pilot_2026-11-30.json`. `EVALUATION_REPORT.md` and the checklist (19b) are updated.
+
 ### 2026-11-30: better bug answers (objective 5), measured
 - **Bug questions** now get 10 evidence chunks and 16,000 characters of context (`BUG_TOP_K`, `BUG_MAX_CONTEXT_CHARS`; other intents keep 6 and 9,000). `LLM_MAX_TOKENS` raised from 400 to 800.
 - **Re-measured** on the 60 verified questions (3 complete Gemini runs, same settings): bug answers given with evidence rose from **37.5% to 56.25%**, keyword coverage from 62.5% to 67.71%, and citations stayed 100% valid. History questions improved too (source hit 100%, "insufficient" 54.55% → 39.39%).
