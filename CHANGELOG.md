@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+### 2026-11-30: better bug answers (objective 5), measured
+- **Bug questions** now get 10 evidence chunks and 16,000 characters of context (`BUG_TOP_K`, `BUG_MAX_CONTEXT_CHARS`; other intents keep 6 and 9,000). `LLM_MAX_TOKENS` raised from 400 to 800.
+- **Re-measured** on the 60 verified questions (3 complete Gemini runs, same settings): bug answers given with evidence rose from **37.5% to 56.25%**, keyword coverage from 62.5% to 67.71%, and citations stayed 100% valid. History questions improved too (source hit 100%, "insufficient" 54.55% → 39.39%).
+- **Regression, explained:** bug source hit fell from 93.75% to 81.25%, entirely on B07/B08 (`frontend/app.py`), where the new `tests/test_database.py` outranks the UI file.
+- **Rejected after measurement:** a per-file cap (no gain), and the cap plus a 2× candidate pool (code citation validity fell to 93.94%). Both were reverted; their result files are kept. See `EVALUATION_REPORT.md`, "Improving bug questions".
+- Tests: `tests/test_bug_limits.py` (4). 105 pass.
+- **Not yet deployed** to the live server.
+
 ### 2026-11-29: groundedness rated by an AI judge (objective 8)
 - At the author's request, Claude rated the 20 sampled answers against the verified references and the code at `af384b8`, with a written reason for each score.
 - `evaluation/ai_rating.py` produces `evaluation/results/ai_rating_2026-11-29.csv` and `ai_rating_summary_2026-11-29.json`.

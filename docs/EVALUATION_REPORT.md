@@ -108,6 +108,39 @@ A signed push webhook then indexed the merge incrementally: 46 chunks embedded, 
 
 This is **one run of 5 questions**, a demonstration and not a re-run of the 60-question evaluation. The History and Bug percentages above were measured **before** these changes and have not been re-measured.
 
+### Improving bug questions (objective 5), 2026-11-30
+**Diagnosis:** in the 60-question runs, bug questions usually retrieved the **right file but the wrong part of it**. Examples: `backend/main.py` without lines 160–173 (B04), and `auto_processor.py` without the processing loop (B05). All intents shared 6 evidence slots and 9,000 characters, and answers were cut at 400 tokens (C10).
+
+**Change shipped:**
+- Bug questions get **10 evidence chunks** and **16,000 characters** (`BUG_TOP_K`, `BUG_MAX_CONTEXT_CHARS`). Other intents are unchanged.
+- `LLM_MAX_TOKENS` raised from 400 to 800.
+
+**Re-measured** with the same 60 verified questions, model and settings (Gemini, fallback off, `--delay 6 --retries 2 --abort-on-rate-limit`, 3 complete runs) on the current index (`445c1ae`, after issues #1–#3 and PRs #4–#6). Summary: `q60_summary_20261130T153531Z.json`.
+
+| Bug questions (48 answers) | Before (`q60_summary_20261128T214039Z`) | After (`q60_summary_20261130T153531Z`) |
+|---|---:|---:|
+| Answered with evidence (not "insufficient") | 37.5% | **56.25%** |
+| Keyword coverage | 62.50% | **67.71%** |
+| Citations valid | 100% | 100% |
+| Expected source found | 93.75% | 81.25% |
+
+| All 60 questions (180 answers) | Before | After |
+|---|---:|---:|
+| "Insufficient" (per run) | 36.67–38.33% | **26.67–30.00%** |
+| Keyword coverage (per run) | 73.47–78.19% | **77.64–79.86%** |
+| History: expected source / insufficient | 90.91% / 54.55% | **100%** / **39.39%** |
+| Code: expected source / citations valid | 96.97% / 98.99% | 96.97% / 98.99% |
+
+**The source-hit drop for bug questions** comes entirely from B07 and B08 (3/3 → 0/3). Both are about `frontend/app.py`, and neither is classified as a bug question, so the change does not touch them. Instead, `tests/test_database.py` (added in PR #4) now outranks `app.py`: for B08 it filled 4 of the 6 slots. B12 still misses `database.py`, as before.
+
+**Two further experiments were measured and rejected** (their result files are kept):
+- **Per-file cap** (at most 2 code chunks per file): 3 runs, `q60_summary_20261130T160408Z.json`. Bug "insufficient" 45.83%, keywords 62.50%, source hit 81.25%. No gain: with only 6 candidates, there was no other file to promote.
+- **Cap plus 2× candidate pool:** only 2 complete runs, `q60_summary_20261130T162939Z.json`. The third run stopped on Gemini's daily quota (`eval_v2_20261130T162919Z.json`, `complete=false`, not used). Bug "insufficient" fell to 34.38%, but source hit fell to 75.00% and code-question citation validity to 93.94%. Not shipped.
+
+**Caveats:**
+- The reference answers were written at `af384b8`. Some (B01, B02, H04) describe code that PRs #4–#6 later changed, so keyword coverage on those questions can understate correct, up-to-date answers.
+- The live server still runs the earlier configuration until it is redeployed.
+
 ### Groundedness: AI-judge rating (not human)
 At the author's request, the 20 sampled answers were rated by **Claude (an AI judge), not by a human**. This is reported separately from the human rating.
 - **Sample:** 10 code, 4 history and 6 bug answers, from `eval_v2_20261128T212400Z.json` (Gemini, before issues #1–#3 and PRs #4–#6).

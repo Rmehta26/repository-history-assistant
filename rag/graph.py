@@ -112,6 +112,13 @@ def route(state: GraphState) -> list[Send]:
     return [Send(f"retrieve_{branch}", state) for branch in state["plan"]]
 
 
+def evidence_limits(intent: str | None, settings: Any) -> tuple[int, int]:
+    """(chunks per retriever and in the packed evidence, context characters) for an intent."""
+    if intent == "bug":
+        return settings.bug_top_k, settings.bug_max_context_chars
+    return settings.top_k, settings.max_context_chars
+
+
 # ----------------------------------------------------------------- retrieve
 BRANCH_TYPES = {
     "code": sorted(CODE_TYPES | {"github_repository"}),
@@ -125,8 +132,9 @@ def _make_retriever_node(branch: str):
         settings = get_settings()
         started = time.perf_counter()
         collection = state.get("collection") or None
+        top_k, _ = evidence_limits(state.get("intent"), settings)
         retriever = RepositoryRetriever(
-            top_k=settings.top_k, source_types=BRANCH_TYPES[branch], collection_name=collection
+            top_k=top_k, source_types=BRANCH_TYPES[branch], collection_name=collection
         )
         documents = retriever.invoke(state["question"])
         items = []
@@ -207,9 +215,8 @@ def format_context(evidence: list[Evidence]) -> str:
 def rank(state: GraphState) -> dict[str, Any]:
     settings = get_settings()
     started = time.perf_counter()
-    evidence = pack_evidence(
-        state.get("retrieved", []), state.get("plan", []), settings.top_k, settings.max_context_chars
-    )
+    top_k, max_chars = evidence_limits(state.get("intent"), settings)
+    evidence = pack_evidence(state.get("retrieved", []), state.get("plan", []), top_k, max_chars)
     return {
         "evidence": [e.model_dump() for e in evidence],
         "context": format_context(evidence),

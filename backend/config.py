@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     llm_provider: str = "ollama"  # ollama | openai_compatible
     llm_fallback_provider: str = ""  # optional second provider
     llm_temperature: float = 0.1
-    llm_max_tokens: int = 400
+    llm_max_tokens: int = 800  # 400 cut off a cited answer mid-sentence (C10 in the AI-judge rating)
     llm_timeout_seconds: float = 45.0
 
     ollama_base_url: str = "http://localhost:11434"
@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     # --- retrieval --------------------------------------------------------
     top_k: int = 6
     max_context_chars: int = 9000
+    # Bug questions need more of the code: the evaluation showed the right file but the wrong part of it
+    # being retrieved with 6 slots (evaluation/results/eval_v2_20261128T212400Z.json, B04-B16).
+    bug_top_k: int = 10
+    bug_max_context_chars: int = 16000
     rrf_k: int = 60
     semantic_weight: float = 3.0
     keyword_weight: float = 1.0
